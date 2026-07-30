@@ -1,0 +1,1080 @@
+<script>
+  /**
+   * ==========================================================================
+   * LÓGICA DEL CLIENTE (SPA JAVASCRIPT) - DASHBOARD "EJECUCION ZONA FRANCA"
+   * Arquitectura SPA fluida, responsive, manejo de Chart.js y exportación Excel.
+   * ==========================================================================
+   */
+
+  // Estado global de la aplicación (In-Memory State)
+  const state = {
+    user: {
+      rnc: null,
+      empresa: null,
+      isLoggedIn: false
+    },
+    rawCompanyData: [], // Todas las acciones formativas asociadas al RNC
+    charts: {
+      estados: null,
+      mesBarras: null,
+      horasTendencia: null
+    },
+    trimestresCalculados: [], // Estructura de trimestres calculados desde la primera fecha de inicio
+    trimestreActivoIndex: 0,  // Trimestre activo seleccionado en el modal
+    filtros: {
+      planificacion: {
+        inicio: "",
+        fin: ""
+      },
+      estadisticas: {
+        codigo: "",
+        estado: "",
+        inicio: "",
+        fin: ""
+      }
+    }
+  };
+
+  // Al cargar el documento, inicializar la app y verificar si existe sesión previa
+  document.addEventListener("DOMContentLoaded", () => {
+    document.getElementById("current-year").textContent = new Date().getFullYear();
+    updateHeaderDate();
+    checkExistingSession();
+  });
+
+  /**
+   * Actualiza el widget de fecha en el encabezado.
+   */
+  function updateHeaderDate() {
+    const options = { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' };
+    const dateText = new Date().toLocaleDateString('es-ES', options);
+    const element = document.getElementById("date-text");
+    if (element) {
+      element.textContent = dateText.charAt(0).toUpperCase() + dateText.slice(1);
+    }
+  }
+
+  /**
+   * Alterna la visibilidad de la contraseña en el Login.
+   */
+  function togglePasswordVisibility() {
+    const passInput = document.getElementById("password");
+    const eyeIcon = document.getElementById("password-eye-icon");
+    if (passInput.type === "password") {
+      passInput.type = "text";
+      eyeIcon.classList.remove("fa-eye");
+      eyeIcon.classList.add("fa-eye-slash");
+    } else {
+      passInput.type = "password";
+      eyeIcon.classList.remove("fa-eye-slash");
+      eyeIcon.classList.add("fa-eye");
+    }
+  }
+
+  /**
+   * Pantalla de carga (Loader Overlay).
+   */
+  function showLoader(message = "Cargando...") {
+    document.getElementById("loading-text").textContent = message;
+    document.getElementById("loading-overlay").classList.remove("hidden");
+  }
+
+  function hideLoader() {
+    document.getElementById("loading-overlay").classList.add("hidden");
+  }
+
+  /**
+   * Control del Menú Lateral en Móviles (Sidebar)
+   */
+  function toggleSidebar() {
+    const sidebar = document.getElementById("sidebar");
+    const overlay = document.getElementById("sidebar-overlay");
+    if (sidebar.classList.contains("-translate-x-full")) {
+      sidebar.classList.remove("-translate-x-full");
+      overlay.classList.remove("hidden");
+    } else {
+      sidebar.classList.add("-translate-x-full");
+      overlay.classList.add("hidden");
+    }
+  }
+
+  /**
+   * ENRUTADOR DE LA SPA (Cambio de pestañas rápido)
+   */
+  function switchTab(tabId) {
+    // 1. Ocultar todas las secciones
+    const sections = ["dashboard", "planificacion", "estadisticas", "egresados", "descargar"];
+    sections.forEach(s => {
+      const el = document.getElementById(`tab-${s}`);
+      if (el) el.classList.add("hidden");
+
+      const navBtn = document.getElementById(`nav-${s}`);
+      if (navBtn) navBtn.classList.remove("active");
+    });
+
+    // 2. Mostrar pestaña activa con animación
+    const activeSection = document.getElementById(`tab-${tabId}`);
+    if (activeSection) {
+      activeSection.classList.remove("hidden");
+      activeSection.classList.add("animate-fadeIn");
+    }
+
+    const activeNav = document.getElementById(`nav-${tabId}`);
+    if (activeNav) activeNav.classList.add("active");
+
+    // 3. Actualizar título del encabezado
+    const titles = {
+      dashboard: "Dashboard de Gestión",
+      planificacion: "Planificación General",
+      estadisticas: "Estadísticas Generales",
+      egresados: "Consulta de Egresados",
+      descargar: "Descargar Datos"
+    };
+    document.getElementById("current-section-title").textContent = titles[tabId] || "Panel";
+
+    // En pantallas de celulares, cerrar automáticamente el menú lateral al hacer clic en un enlace
+    const sidebar = document.getElementById("sidebar");
+    if (!sidebar.classList.contains("-translate-x-full") && window.innerWidth < 768) {
+      toggleSidebar();
+    }
+
+    // Redibujar gráficos si es el Dashboard para evitar problemas de redimensionamiento
+    if (tabId === "dashboard") {
+      renderDashboardCharts();
+    }
+  }
+
+  /**
+   * AUTENTICACIÓN - LOGIN
+   */
+  function handleLogin(event) {
+    event.preventDefault();
+    const rncUser = document.getElementById("username").value.trim();
+    const rncPass = document.getElementById("password").value.trim();
+    const errorContainer = document.getElementById("login-error");
+    const errorText = document.getElementById("login-error-text");
+
+    errorContainer.classList.add("hidden");
+
+    // Validar regla de negocio: Ambos campos deben coincidir con el RNC
+    if (rncUser !== rncPass) {
+      errorText.textContent = "El usuario y la contraseña deben ser iguales al RNC de la empresa.";
+      errorContainer.classList.remove("hidden");
+      return;
+    }
+
+    showLoader("Autenticando Empresa...");
+
+    // Llamado al Servidor de Google Apps Script
+    google.script.run
+      .withSuccessHandler((response) => {
+        hideLoader();
+        if (response.success) {
+          // Guardar sesión del usuario en localStorage
+          localStorage.setItem("infotep_session_rnc", response.rnc);
+          localStorage.setItem("infotep_session_empresa", response.empresa);
+
+          state.user.rnc = response.rnc;
+          state.user.empresa = response.empresa;
+          state.user.isLoggedIn = true;
+
+          initializeDashboard();
+        } else {
+          errorText.textContent = response.error || "RNC no registrado.";
+          errorContainer.classList.remove("hidden");
+        }
+      })
+      .withFailureHandler((err) => {
+        hideLoader();
+        errorText.textContent = "Error de conexión con el servidor. Intente más tarde.";
+        errorContainer.classList.remove("hidden");
+        console.error(err);
+      })
+      .loginUser(rncUser);
+  }
+
+  /**
+   * CIERRE DE SESIÓN
+   */
+  function handleLogout() {
+    localStorage.removeItem("infotep_session_rnc");
+    localStorage.removeItem("infotep_session_empresa");
+
+    state.user.rnc = null;
+    state.user.empresa = null;
+    state.user.isLoggedIn = false;
+    state.rawCompanyData = [];
+
+    // Resetear formularios e inputs
+    document.getElementById("login-form").reset();
+    document.getElementById("login-error").classList.add("hidden");
+
+    // Mostrar login, ocultar App
+    document.getElementById("login-container").classList.remove("hidden");
+    document.getElementById("app-container").classList.add("hidden");
+  }
+
+  /**
+   * VERIFICACIÓN DE SESIÓN EXISTENTE (Mantiene logueado al refrescar)
+   */
+  function checkExistingSession() {
+    const savedRnc = localStorage.getItem("infotep_session_rnc");
+    const savedEmpresa = localStorage.getItem("infotep_session_empresa");
+
+    if (savedRnc && savedEmpresa) {
+      state.user.rnc = savedRnc;
+      state.user.empresa = savedEmpresa;
+      state.user.isLoggedIn = true;
+
+      initializeDashboard();
+    } else {
+      // Mostrar login de inmediato
+      document.getElementById("login-container").classList.remove("hidden");
+      document.getElementById("app-container").classList.add("hidden");
+    }
+  }
+
+  /**
+   * CARGAR Y INICIALIZAR EL DASHBOARD CON LOS DATOS DE GOOGLE SHEETS
+   */
+  function initializeDashboard() {
+    // Ocultar login, mostrar panel principal
+    document.getElementById("login-container").classList.add("hidden");
+    document.getElementById("app-container").classList.remove("hidden");
+
+    // Personalizar UI con nombre de la empresa
+    document.getElementById("active-company-name").textContent = state.user.empresa;
+    document.getElementById("active-company-rnc").textContent = `RNC: ${state.user.rnc}`;
+    document.getElementById("user-display-name").textContent = state.user.empresa;
+
+    showLoader("Sincronizando información de la empresa...");
+
+    // Llamar al backend para extraer datos correspondientes al RNC
+    google.script.run
+      .withSuccessHandler((response) => {
+        hideLoader();
+        if (response.success) {
+          state.rawCompanyData = response.data;
+
+          // Procesar y popular la información en las vistas
+          processDataMetrics();
+          renderPlanificacionSection();
+          renderEstadisticasSection();
+
+          // Por defecto, ir al Dashboard
+          switchTab("dashboard");
+        } else {
+          alert("Error: " + response.error);
+          handleLogout();
+        }
+      })
+      .withFailureHandler((err) => {
+        hideLoader();
+        alert("Fallo de conexión al cargar la información: " + err.message);
+        handleLogout();
+      })
+      .getCompanyData(state.user.rnc);
+  }
+
+  /**
+   * PROCESAMIENTO MATEMÁTICO DE MÉTRICAS & KPIS (ZONA FRANCA)
+   */
+  function processDataMetrics() {
+    const data = state.rawCompanyData;
+
+    // Métricas globales solicitadas
+    const totalCoordinadas = data.length;
+    const cerradas = data.filter(row => String(row["ESTADO"]).toUpperCase().trim() === "CERRADO");
+    const iniciadas = data.filter(row => String(row["ESTADO"]).toUpperCase().trim() === "INICIADO");
+
+    const totalCerradas = cerradas.length;
+    const totalIniciadas = iniciadas.length;
+
+    // Porcentaje de seguimiento (Cerradas vs todas codificadas)
+    let porcentajeSeguimiento = 0;
+    if (totalCoordinadas > 0) {
+      porcentajeSeguimiento = Math.round((totalCerradas / totalCoordinadas) * 100);
+    }
+
+    // Total de egresados (Suma de columna TOTAL EGRESADOS)
+    const totalEgresados = data.reduce((sum, row) => {
+      const val = parseInt(row["TOTAL EGRESADOS"]) || parseInt(row["TOTAL EGRESADOS "]) || 0;
+      return sum + val;
+    }, 0);
+
+    // Total de horas ejecutadas (Suma de columna HORAS EJECUTADAS)
+    const totalHorasEjecutadas = data.reduce((sum, row) => {
+      const val = parseFloat(row["HORAS EJECUTADAS"]) || parseFloat(row["HORAS EJECUTADAS "]) || 0;
+      return sum + val;
+    }, 0);
+
+    // Total Duración (Suma de la columna DURACION) para calcular % de ejecución
+    const totalDuracion = data.reduce((sum, row) => {
+      const val = parseFloat(row["DURACION"]) || parseFloat(row["DURACION "]) || 0;
+      return sum + val;
+    }, 0);
+
+    // Porcentaje de ejecución (DURACION vs HORAS EJECUTADAS)
+    let porcentajeEjecucion = 0;
+    if (totalDuracion > 0) {
+      porcentajeEjecucion = Math.round((totalHorasEjecutadas / totalDuracion) * 100);
+    }
+
+    // Calcular Trimestres desde la primera FECHA INICIO de la empresa
+    calculateTrimestres();
+
+    // Actualizar elementos de la UI
+    document.getElementById("kpi-coordinadas").textContent = totalCoordinadas;
+    document.getElementById("kpi-cerradas").textContent = totalCerradas;
+    document.getElementById("kpi-iniciadas").textContent = totalIniciadas;
+    document.getElementById("kpi-porcentaje-seguimiento").textContent = `${porcentajeSeguimiento}%`;
+    document.getElementById("kpi-egresados").textContent = totalEgresados.toLocaleString();
+    document.getElementById("kpi-horas").textContent = totalHorasEjecutadas.toLocaleString();
+    document.getElementById("kpi-porcentaje-ejecucion").textContent = `${porcentajeEjecucion}%`;
+
+    // Porcentaje del primer trimestre o promedio trimestral para la tarjeta
+    if (state.trimestresCalculados.length > 0) {
+      const currentTrim = state.trimestresCalculados[0];
+      document.getElementById("kpi-porcentaje-trimestre").textContent = `${currentTrim.porcentajeEjecucion}% (T1)`;
+    } else {
+      document.getElementById("kpi-porcentaje-trimestre").textContent = "Sin datos";
+    }
+
+    // Renderizar Gráficos del Dashboard
+    renderDashboardCharts();
+  }
+
+  /**
+   * CÁLCULO DINÁMICO DE TRIMESTRES DE LA EMPRESA
+   * "Trimestres calculados desde la primera FECHA INICIO de la empresa"
+   */
+  function calculateTrimestres() {
+    const data = state.rawCompanyData;
+    if (data.length === 0) {
+      state.trimestresCalculados = [];
+      return;
+    }
+
+    // 1. Encontrar la fecha de inicio más antigua de la empresa
+    let primeraFecha = null;
+    data.forEach(row => {
+      const fechaStr = row["FECHA INICIO"] || row["FECHA INICIO "];
+      if (fechaStr) {
+        const d = new Date(fechaStr + "T00:00:00");
+        if (!isNaN(d.getTime())) {
+          if (!primeraFecha || d < primeraFecha) {
+            primeraFecha = d;
+          }
+        }
+      }
+    });
+
+    if (!primeraFecha) {
+      state.trimestresCalculados = [];
+      return;
+    }
+
+    // 2. Agrupar en bloques de 90 días (un trimestre financiero de la empresa) desde primeraFecha
+    const trimestres = [];
+    const unDiaMs = 24 * 60 * 60 * 1000;
+    const noventaDiasMs = 90 * unDiaMs;
+
+    // Generar 4 trimestres como mínimo (un año completo de analítica) o más según las fechas
+    const fechaMaxima = new Date(); // Fecha actual para delimitar trimestres vivos
+    let fechaInicioTrim = new Date(primeraFecha.getTime());
+    let trimIndex = 1;
+
+    while (fechaInicioTrim <= fechaMaxima || trimIndex <= 4) {
+      const fechaFinTrim = new Date(fechaInicioTrim.getTime() + noventaDiasMs - unDiaMs);
+
+      // Filtrar acciones que caen en este rango de trimestre (comparando con su FECHA INICIO)
+      const accionesEnTrimestre = data.filter(row => {
+        const accInicioStr = row["FECHA INICIO"] || row["FECHA INICIO "];
+        if (!accInicioStr) return false;
+        const accDate = new Date(accInicioStr + "T00:00:00");
+        return accDate >= fechaInicioTrim && accDate <= fechaFinTrim;
+      });
+
+      // Calcular ejecución del trimestre
+      const sumHoras = accionesEnTrimestre.reduce((sum, r) => sum + (parseFloat(r["HORAS EJECUTADAS"]) || 0), 0);
+      const sumDuracion = accionesEnTrimestre.reduce((sum, r) => sum + (parseFloat(r["DURACION"]) || 0), 0);
+      let pctEjec = 0;
+      if (sumDuracion > 0) {
+        pctEjec = Math.round((sumHoras / sumDuracion) * 100);
+      }
+
+      trimestres.push({
+        nombre: `Trimestre ${trimIndex}`,
+        rango: `${formatDateShort(fechaInicioTrim)} - ${formatDateShort(fechaFinTrim)}`,
+        fechaInicio: new Date(fechaInicioTrim),
+        fechaFin: new Date(fechaFinTrim),
+        acciones: accionesEnTrimestre,
+        horas: sumHoras,
+        duracion: sumDuracion,
+        porcentajeEjecucion: pctEjec
+      });
+
+      // Siguiente bloque trimestral
+      fechaInicioTrim = new Date(fechaFinTrim.getTime() + unDiaMs);
+      trimIndex++;
+    }
+
+    state.trimestresCalculados = trimestres;
+  }
+
+  function formatDateShort(date) {
+    const meses = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+    return `${date.getDate()} ${meses[date.getMonth()]} ${date.getFullYear()}`;
+  }
+
+  /**
+   * RENDERIZACIÓN DE GRÁFICOS (CHART.JS) - DISEÑO POS Y MODERNO
+   */
+  function renderDashboardCharts() {
+    const data = state.rawCompanyData;
+    if (data.length === 0) return;
+
+    // Destruir gráficos previos si existen para refrescar sin solapamientos
+    if (state.charts.estados) state.charts.estados.destroy();
+    if (state.charts.mesBarras) state.charts.mesBarras.destroy();
+    if (state.charts.horasTendencia) state.charts.horasTendencia.destroy();
+
+    // COLOR PALETTE FRESCA
+    const colors = {
+      primary: '#002F87',      // Azul INFOTEP
+      accent: '#00D1FF',       // Celeste
+      emerald: '#10B981',      // Esmeralda
+      amber: '#F59E0B',        // Ámbar
+      violet: '#8B5CF6',       // Violeta
+      rose: '#EC4899',         // Rosa
+      slateLight: '#E2E8F0',
+      slateDark: '#475569'
+    };
+
+    // --- 1. Gráfico de Pastel (Distribución por Estado) ---
+    const estadosCount = { CERRADO: 0, INICIADO: 0, OTRO: 0 };
+    data.forEach(row => {
+      const est = String(row["ESTADO"]).toUpperCase().trim();
+      if (est === "CERRADO") estadosCount.CERRADO++;
+      else if (est === "INICIADO") estadosCount.INICIADO++;
+      else estadosCount.OTRO++;
+    });
+
+    const ctxPastel = document.getElementById('chart-estados').getContext('2d');
+    state.charts.estados = new Chart(ctxPastel, {
+      type: 'doughnut',
+      data: {
+        labels: ['Cerradas', 'Iniciadas', 'Otros'],
+        datasets: [{
+          data: [estadosCount.CERRADO, estadosCount.INICIADO, estadosCount.OTRO],
+          backgroundColor: [colors.emerald, colors.amber, colors.accent],
+          borderWidth: 2,
+          borderColor: '#ffffff'
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: {
+            position: 'bottom',
+            labels: { boxWidth: 12, font: { family: 'Inter', size: 11, weight: '500' } }
+          }
+        },
+        cutout: '70%'
+      }
+    });
+
+    // --- 2. Gráfico de Barras (Acciones por Mes) ---
+    // Agrupamos la cantidad de acciones formativas según el mes de FECHA INICIO
+    const mesesMap = {};
+    const nombresMeses = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+
+    data.forEach(row => {
+      const fechaStr = row["FECHA INICIO"] || row["FECHA INICIO "];
+      if (fechaStr) {
+        const dateObj = new Date(fechaStr + "T00:00:00");
+        if (!isNaN(dateObj.getTime())) {
+          const key = `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, '0')}`;
+          mesesMap[key] = (mesesMap[key] || 0) + 1;
+        }
+      }
+    });
+
+    // Ordenar cronológicamente las llaves (meses)
+    const mesesOrdenados = Object.keys(mesesMap).sort();
+    const labelsBarras = mesesOrdenados.map(k => {
+      const parts = k.split("-");
+      return `${nombresMeses[parseInt(parts[1]) - 1].substring(0, 3)} ${parts[0].substring(2)}`;
+    });
+    const datosBarras = mesesOrdenados.map(k => mesesMap[k]);
+
+    const ctxBarras = document.getElementById('chart-mes-barras').getContext('2d');
+    state.charts.mesBarras = new Chart(ctxBarras, {
+      type: 'bar',
+      data: {
+        labels: labelsBarras.length > 0 ? labelsBarras : ["Sin Datos"],
+        datasets: [{
+          label: 'Programas Iniciados',
+          data: datosBarras.length > 0 ? datosBarras : [0],
+          backgroundColor: colors.primary,
+          borderRadius: 8,
+          maxBarThickness: 32
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false }
+        },
+        scales: {
+          y: { grid: { display: false }, ticks: { font: { family: 'Inter', size: 10 } } },
+          x: { grid: { display: false }, ticks: { font: { family: 'Inter', size: 10 } } }
+        }
+      }
+    });
+
+    // --- 3. Gráfico de Línea de Tendencia (Horas Ejecutadas Mensuales) ---
+    const horasMesesMap = {};
+    data.forEach(row => {
+      const fechaStr = row["FECHA INICIO"] || row["FECHA INICIO "];
+      const horas = parseFloat(row["HORAS EJECUTADAS"]) || 0;
+      if (fechaStr) {
+        const dateObj = new Date(fechaStr + "T00:00:00");
+        if (!isNaN(dateObj.getTime())) {
+          const key = `${dateObj.getFullYear()}-${String(dateObj.getMonth() + 1).padStart(2, '0')}`;
+          horasMesesMap[key] = (horasMesesMap[key] || 0) + horas;
+        }
+      }
+    });
+
+    const horasMesesOrdenados = Object.keys(horasMesesMap).sort();
+    const labelsLinea = horasMesesOrdenados.map(k => {
+      const parts = k.split("-");
+      return `${nombresMeses[parseInt(parts[1]) - 1].substring(0, 3)} ${parts[0].substring(2)}`;
+    });
+    const datosLinea = horasMesesOrdenados.map(k => horasMesesMap[k]);
+
+    const ctxLinea = document.getElementById('chart-horas-tendencia').getContext('2d');
+    state.charts.horasTendencia = new Chart(ctxLinea, {
+      type: 'line',
+      data: {
+        labels: labelsLinea.length > 0 ? labelsLinea : ["Sin Datos"],
+        datasets: [{
+          label: 'Horas Ejecutadas',
+          data: datosLinea.length > 0 ? datosLinea : [0],
+          borderColor: colors.violet,
+          backgroundColor: 'rgba(139, 92, 246, 0.1)',
+          fill: true,
+          tension: 0.4,
+          borderWidth: 3,
+          pointBackgroundColor: colors.violet,
+          pointRadius: 4
+        }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: {
+          legend: { display: false }
+        },
+        scales: {
+          y: { grid: { borderDash: [4, 4] }, ticks: { font: { family: 'Inter', size: 10 } } },
+          x: { grid: { display: false }, ticks: { font: { family: 'Inter', size: 10 } } }
+        }
+      }
+    });
+  }
+
+
+  /**
+   * DETALLES TRIMESTRALES (VENTANA MODAL INTERACTIVA)
+   */
+  function openTrimestralModal() {
+    const modal = document.getElementById("modal-detalle-trimestres");
+    modal.classList.remove("hidden");
+    modal.classList.add("animate-fadeIn");
+
+    // Construir los botones dinámicos de los trimestres calculados
+    const container = document.getElementById("trimestre-buttons-container");
+    container.innerHTML = "";
+
+    if (state.trimestresCalculados.length === 0) {
+      container.innerHTML = "<span class='text-xs text-slate-400'>No hay trimestres disponibles</span>";
+      selectTrimestre(0);
+      return;
+    }
+
+    state.trimestresCalculados.forEach((trim, index) => {
+      const btn = document.createElement("button");
+      btn.className = `px-3 py-1.5 text-xs font-bold rounded-lg transition btn-pos ${
+        index === state.trimestreActivoIndex
+          ? "bg-[#002F87] text-white"
+          : "bg-slate-200 text-slate-600 hover:bg-slate-300"
+      }`;
+      btn.textContent = trim.nombre;
+      btn.onclick = () => selectTrimestre(index);
+      container.appendChild(btn);
+    });
+
+    selectTrimestre(state.trimestreActivoIndex);
+  }
+
+  function selectTrimestre(index) {
+    state.trimestreActivoIndex = index;
+
+    // Resaltar el botón activo en el modal
+    const buttons = document.querySelectorAll("#trimestre-buttons-container button");
+    buttons.forEach((btn, i) => {
+      if (i === index) {
+        btn.className = "px-3 py-1.5 text-xs font-bold rounded-lg transition btn-pos bg-[#002F87] text-white";
+      } else {
+        btn.className = "px-3 py-1.5 text-xs font-bold rounded-lg transition btn-pos bg-slate-200 text-slate-600 hover:bg-slate-300";
+      }
+    });
+
+    const trim = state.trimestresCalculados[index];
+    if (!trim) {
+      document.getElementById("trimestre-table-body").innerHTML = `
+        <tr>
+          <td colspan="7" class="py-6 text-center text-slate-400">Sin registros para el trimestre seleccionado</td>
+        </tr>
+      `;
+      return;
+    }
+
+    // Actualizar mini widgets del modal
+    document.getElementById("trim-stat-acciones").textContent = trim.acciones.length;
+    document.getElementById("trim-stat-egresados").textContent = trim.acciones.reduce((s, r) => s + (parseInt(r["TOTAL EGRESADOS"]) || 0), 0);
+    document.getElementById("trim-stat-horas").textContent = trim.horas.toLocaleString();
+
+    // Poblar la tabla de acciones del trimestre
+    const tbody = document.getElementById("trimestre-table-body");
+    tbody.innerHTML = "";
+
+    if (trim.acciones.length === 0) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="7" class="py-6 text-center text-slate-400">Ningún curso iniciado en este trimestre</td>
+        </tr>
+      `;
+      return;
+    }
+
+    trim.acciones.forEach(row => {
+      const tr = document.createElement("tr");
+      tr.className = "border-b border-slate-50";
+
+      const estado = String(row["ESTADO"]).toUpperCase().trim();
+      let badgeStyle = "text-slate-600 bg-slate-100";
+      if (estado === "CERRADO") badgeStyle = "text-emerald-700 bg-emerald-50";
+      else if (estado === "INICIADO") badgeStyle = "text-amber-700 bg-amber-50";
+
+      tr.innerHTML = `
+        <td class="py-3 px-4 font-bold text-[#002F87]">${row["CODIGO"]}</td>
+        <td class="py-3 px-4 font-medium max-w-xs truncate" title="${row["ACCION FORMATIVA"]}">${row["ACCION FORMATIVA"]}</td>
+        <td class="py-3 px-4">${row["FECHA INICIO"] || "-"}</td>
+        <td class="py-3 px-4">${row["FECHA TERMINO"] || "-"}</td>
+        <td class="py-3 px-4 text-center font-bold text-pink-600">${row["TOTAL EGRESADOS"] || 0}</td>
+        <td class="py-3 px-4 text-center font-bold text-violet-600">${row["HORAS EJECUTADAS"] || 0}</td>
+        <td class="py-3 px-4">
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold ${badgeStyle}">${row["ESTADO"] || "-"}</span>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function closeTrimestralModal() {
+    document.getElementById("modal-detalle-trimestres").classList.add("hidden");
+  }
+
+
+  /**
+   * ==========================================================================
+   * LÓGICA DE PLANIFICACIÓN GENERAL (Pestaña 2)
+   * ==========================================================================
+   */
+  function renderPlanificacionSection() {
+    const data = state.rawCompanyData;
+    const tbody = document.getElementById("plan-table-body");
+    tbody.innerHTML = "";
+
+    // Filtros de fecha activos
+    const filterStart = state.filtros.planificacion.inicio; // Formato YYYY-MM
+    const filterEnd = state.filtros.planificacion.fin;
+
+    // Filtrar los datos correspondientes
+    const filteredData = data.filter(row => {
+      const iniStr = row["FECHA INICIO"] || row["FECHA INICIO "];
+      if (!iniStr) return true; // Si no tiene fecha, lo mostramos por defecto o según lógica
+
+      const rowYearMonth = iniStr.substring(0, 7); // "YYYY-MM"
+
+      if (filterStart && rowYearMonth < filterStart) return false;
+      if (filterEnd && rowYearMonth > filterEnd) return false;
+
+      return true;
+    });
+
+    // Calcular sumatorias solicitadas para este período
+    const cerradas = filteredData.filter(row => String(row["ESTADO"]).toUpperCase().trim() === "CERRADO").length;
+    const egresados = filteredData.reduce((s, r) => s + (parseInt(r["TOTAL EGRESADOS"]) || 0), 0);
+    const horas = filteredData.reduce((s, r) => s + (parseFloat(r["HORAS EJECUTADAS"]) || 0), 0);
+
+    // Actualizar Tarjetas de Planificación
+    document.getElementById("plan-sum-cerradas").textContent = cerradas;
+    document.getElementById("plan-sum-egresados").textContent = egresados.toLocaleString();
+    document.getElementById("plan-sum-horas").textContent = horas.toLocaleString();
+
+    // Actualizar etiqueta del período
+    const badge = document.getElementById("plan-period-badge");
+    if (filterStart || filterEnd) {
+      badge.textContent = `Período: ${filterStart || "Inicio"} hasta ${filterEnd || "Actual"}`;
+      badge.className = "text-xs font-semibold text-amber-600 bg-amber-50 px-3 py-1 rounded-full";
+    } else {
+      badge.textContent = "Todo el historial corporativo";
+      badge.className = "text-xs font-semibold text-blue-600 bg-blue-50 px-3 py-1 rounded-full";
+    }
+
+    // Poblar la tabla
+    if (filteredData.length === 0) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="7" class="py-8 text-center text-slate-400 font-medium">Ninguna acción coincide con el rango de meses seleccionado</td>
+        </tr>
+      `;
+      return;
+    }
+
+    filteredData.forEach(row => {
+      const tr = document.createElement("tr");
+      tr.className = "border-b border-slate-50";
+
+      const estado = String(row["ESTADO"]).toUpperCase().trim();
+      let badgeStyle = "text-slate-600 bg-slate-100";
+      if (estado === "CERRADO") badgeStyle = "text-emerald-700 bg-emerald-50";
+      else if (estado === "INICIADO") badgeStyle = "text-amber-700 bg-amber-50";
+
+      tr.innerHTML = `
+        <td class="py-4 px-6 font-bold text-[#002F87]">${row["CODIGO"]}</td>
+        <td class="py-4 px-6 font-semibold text-slate-700">${row["ACCION FORMATIVA"]}</td>
+        <td class="py-4 px-6 text-slate-500 font-medium">${row["FECHA INICIO"] || "-"}</td>
+        <td class="py-4 px-6 text-slate-500 font-medium">${row["FECHA TERMINO"] || "-"}</td>
+        <td class="py-4 px-6 text-center font-bold text-pink-600">${row["TOTAL EGRESADOS"] || 0}</td>
+        <td class="py-4 px-6 text-center font-bold text-violet-600">${row["HORAS EJECUTADAS"] || 0}</td>
+        <td class="py-4 px-6">
+          <span class="px-2.5 py-1 rounded-full text-xs font-bold ${badgeStyle}">${row["ESTADO"] || "-"}</span>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function applyPlanificacionFilter() {
+    state.filtros.planificacion.inicio = document.getElementById("plan-month-start").value;
+    state.filtros.planificacion.fin = document.getElementById("plan-month-end").value;
+    renderPlanificacionSection();
+  }
+
+  function clearPlanificacionFilter() {
+    document.getElementById("plan-month-start").value = "";
+    document.getElementById("plan-month-end").value = "";
+    state.filtros.planificacion.inicio = "";
+    state.filtros.planificacion.fin = "";
+    renderPlanificacionSection();
+  }
+
+
+  /**
+   * ==========================================================================
+   * LÓGICA DE ESTADÍSTICAS GENERALES (Pestaña 3)
+   * ==========================================================================
+   */
+  function renderEstadisticasSection() {
+    const data = state.rawCompanyData;
+    const tbody = document.getElementById("stats-table-body");
+    tbody.innerHTML = "";
+
+    const f = state.filtros.estadisticas;
+
+    // Aplicar filtros de código, estado y rango de fechas
+    const filteredData = data.filter(row => {
+      // 1. Filtro de Código
+      if (f.codigo) {
+        const codStr = String(row["CODIGO"]).toLowerCase();
+        if (!codStr.includes(f.codigo.toLowerCase())) return false;
+      }
+
+      // 2. Filtro de Estado
+      if (f.estado) {
+        const estStr = String(row["ESTADO"]).toUpperCase().trim();
+        if (estStr !== f.estado) return false;
+      }
+
+      // 3. Filtros de Fecha
+      const iniStr = row["FECHA INICIO"] || row["FECHA INICIO "];
+      if (iniStr) {
+        const rowYearMonth = iniStr.substring(0, 7);
+        if (f.inicio && rowYearMonth < f.inicio) return false;
+        if (f.fin && rowYearMonth > f.fin) return false;
+      }
+
+      return true;
+    });
+
+    // Actualizar contador
+    document.getElementById("stats-total-rows").textContent = `${filteredData.length} Acciones`;
+
+    if (filteredData.length === 0) {
+      tbody.innerHTML = `
+        <tr>
+          <td colspan="8" class="py-8 text-center text-slate-400 font-medium">No se encontraron acciones formativas con los filtros provistos</td>
+        </tr>
+      `;
+      return;
+    }
+
+    filteredData.forEach(row => {
+      const tr = document.createElement("tr");
+      tr.className = "border-b border-slate-50 hover:bg-slate-50";
+
+      const estado = String(row["ESTADO"]).toUpperCase().trim();
+      let badgeStyle = "text-slate-600 bg-slate-100";
+      if (estado === "CERRADO") badgeStyle = "text-emerald-700 bg-emerald-50";
+      else if (estado === "INICIADO") badgeStyle = "text-amber-700 bg-amber-50";
+
+      // Botón interactivo para ver detalles en modal
+      tr.innerHTML = `
+        <td class="py-4 px-6 font-bold text-[#002F87]">${row["CODIGO"]}</td>
+        <td class="py-4 px-6 font-semibold text-slate-700 max-w-xs truncate" title="${row["ACCION FORMATIVA"]}">${row["ACCION FORMATIVA"]}</td>
+        <td class="py-4 px-6 text-slate-500 font-medium">${row["FECHA INICIO"] || "-"}</td>
+        <td class="py-4 px-6 text-slate-500 font-medium">${row["FECHA TERMINO"] || "-"}</td>
+        <td class="py-4 px-6 text-center font-bold text-pink-600">${row["TOTAL EGRESADOS"] || 0}</td>
+        <td class="py-4 px-6 text-center font-bold text-violet-600">${row["DURACION"] || 0}</td>
+        <td class="py-4 px-6">
+          <span class="px-2.5 py-1 rounded-full text-xs font-bold ${badgeStyle}">${row["ESTADO"] || "-"}</span>
+        </td>
+        <td class="py-4 px-6 text-center">
+          <button onclick="openDetalleModal('${row["CODIGO"]}')"
+                  class="px-3 py-1.5 bg-[#002F87] hover:bg-blue-800 text-white font-bold rounded-lg text-xs transition btn-pos flex items-center space-x-1 mx-auto">
+            <i class="fa-solid fa-eye text-[10px]"></i>
+            <span>Ver Detalle</span>
+          </button>
+        </td>
+      `;
+      tbody.appendChild(tr);
+    });
+  }
+
+  function applyEstadisticasFilter() {
+    state.filtros.estadisticas.codigo = document.getElementById("search-codigo").value;
+    state.filtros.estadisticas.estado = document.getElementById("search-estado").value;
+    state.filtros.estadisticas.inicio = document.getElementById("search-date-start").value;
+    state.filtros.estadisticas.fin = document.getElementById("search-date-end").value;
+    renderEstadisticasSection();
+  }
+
+  function clearEstadisticasFilters() {
+    document.getElementById("search-codigo").value = "";
+    document.getElementById("search-estado").value = "";
+    document.getElementById("search-date-start").value = "";
+    document.getElementById("search-date-end").value = "";
+
+    state.filtros.estadisticas = { codigo: "", estado: "", inicio: "", fin: "" };
+    renderEstadisticasSection();
+  }
+
+  /**
+   * MODAL DE DETALLE DE ACCIÓN FORMATIVA ESPECÍFICA (Estadísticas Generales)
+   */
+  function openDetalleModal(codigo) {
+    const data = state.rawCompanyData;
+    const row = data.find(r => String(r["CODIGO"]).trim() === String(codigo).trim());
+
+    if (!row) return;
+
+    document.getElementById("modal-codigo-title").textContent = `${row["CODIGO"]} - ${row["ACCION FORMATIVA"]}`;
+    document.getElementById("modal-codigo-inicio").textContent = row["FECHA INICIO"] || "-";
+    document.getElementById("modal-codigo-termino").textContent = row["FECHA TERMINO"] || "-";
+    document.getElementById("modal-codigo-egresados").textContent = row["TOTAL EGRESADOS"] || "0";
+    document.getElementById("modal-codigo-horas").textContent = `${row["HORAS EJECUTADAS"] || 0} / ${row["DURACION"] || 0} Horas`;
+    document.getElementById("modal-codigo-estado").textContent = row["ESTADO"] || "No especificado";
+    document.getElementById("modal-codigo-participantes").textContent = row["TOTAL PARTICIPANTES"] || "0";
+    document.getElementById("modal-codigo-asesor").textContent = row["ASESOR"] || "No asignado";
+
+    // Mostrar modal
+    const modal = document.getElementById("modal-detalle-codigo");
+    modal.classList.remove("hidden");
+    modal.classList.add("animate-fadeIn");
+  }
+
+  function closeDetalleModal() {
+    document.getElementById("modal-detalle-codigo").classList.add("hidden");
+  }
+
+
+  /**
+   * ==========================================================================
+   * LÓGICA DE EGRESADOS - BÚSQUEDA INTEGRADA Y SEGURA (Pestaña 4)
+   * ==========================================================================
+   */
+  function handleEgresadosSearch(event) {
+    event.preventDefault();
+    const codigoInput = document.getElementById("egresados-search-code").value.trim();
+
+    if (!codigoInput) return;
+
+    showLoader("Consultando egresados del curso...");
+
+    // Llamado al Servidor de GAS para búsqueda cruzada segura
+    google.script.run
+      .withSuccessHandler((response) => {
+        hideLoader();
+        const resultsContainer = document.getElementById("egresados-results-container");
+        const emptyState = document.getElementById("egresados-empty-state");
+        const tbody = document.getElementById("egresados-table-body");
+
+        tbody.innerHTML = "";
+
+        if (response.success) {
+          // Obtener información del curso asociado de nuestra data local
+          const curso = state.rawCompanyData.find(r => String(r["CODIGO"]).trim() === codigoInput);
+          const nombreCurso = curso ? curso["ACCION FORMATIVA"] : "Curso de la Empresa";
+
+          document.getElementById("egresados-res-code").textContent = codigoInput;
+          document.getElementById("egresados-res-course").textContent = nombreCurso;
+          document.getElementById("egresados-res-count").textContent = response.data.length;
+
+          if (response.data.length === 0) {
+            tbody.innerHTML = `
+              <tr>
+                <td colspan="4" class="py-8 text-center text-slate-400 font-semibold">
+                  No se registran alumnos egresados con calificaciones cargadas para este código de curso.
+                </td>
+              </tr>
+            `;
+          } else {
+            response.data.forEach(est => {
+              const tr = document.createElement("tr");
+              tr.className = "border-b border-slate-50 hover:bg-slate-50/50";
+
+              // Calcular estado de aprobación por nota (Generalmente >= 60 o 70 en INFOTEP)
+              const califNum = parseFloat(est.Calificacion) || 0;
+              const aprobado = califNum >= 70;
+              const badgeStyle = aprobado
+                ? "text-emerald-700 bg-emerald-50 border border-emerald-200"
+                : "text-red-700 bg-red-50 border border-red-200";
+
+              tr.innerHTML = `
+                <td class="py-4 px-6 font-bold text-slate-600">${est.ID_Egresado || "N/D"}</td>
+                <td class="py-4 px-6 font-semibold text-slate-800">${est.NombreCompleto || "Estudiante"}</td>
+                <td class="py-4 px-6 text-center font-extrabold text-[#002F87]">${est.Calificacion || "-"}</td>
+                <td class="py-4 px-6 text-center">
+                  <span class="px-2.5 py-1 rounded-full text-xs font-bold ${badgeStyle}">
+                    ${aprobado ? 'Aprobado' : 'Reprobado'}
+                  </span>
+                </td>
+              `;
+              tbody.appendChild(tr);
+            });
+          }
+
+          // Mostrar resultados, ocultar estado vacío
+          resultsContainer.classList.remove("hidden");
+          resultsContainer.classList.add("animate-fadeIn");
+          emptyState.classList.add("hidden");
+
+        } else {
+          // Si falló por validación de seguridad de la empresa u otro error
+          alert(response.error || "No se pudo realizar la búsqueda.");
+          resultsContainer.classList.add("hidden");
+          emptyState.classList.remove("hidden");
+        }
+      })
+      .withFailureHandler((err) => {
+        hideLoader();
+        alert("Fallo de conexión al buscar estudiantes: " + err.message);
+      })
+      .getEgresadosByCodigo(codigoInput, state.user.rnc);
+  }
+
+
+  /**
+   * ==========================================================================
+   * EXPORTACIÓN DE DATOS A EXCEL (Pestaña 5)
+   * Generación dinámica de hoja de cálculo nativa y limpia para Excel.
+   * ==========================================================================
+   */
+  function downloadExcelData() {
+    const data = state.rawCompanyData;
+    if (data.length === 0) {
+      alert("No hay información de la empresa para exportar.");
+      return;
+    }
+
+    // Cabecera solicitada por el usuario:
+    // CODIGO, ACCION FORMATIVA, FECHA INICIO, FECHA TERMINO, TOTAL PARTICIPANTES, TOTAL EGRESADOS, DURACION, HORAS EJECUTADAS, ESTADO.
+    const headers = [
+      "CODIGO",
+      "ACCION FORMATIVA",
+      "FECHA INICIO",
+      "FECHA TERMINO",
+      "TOTAL PARTICIPANTES",
+      "TOTAL EGRESADOS",
+      "DURACION",
+      "HORAS EJECUTADAS",
+      "ESTADO"
+    ];
+
+    // Construir filas de Excel con codificación CSV UTF-8 limpia para que Excel reconozca eñes y acentos de inmediato
+    let csvContent = "\uFEFF"; // Byte Order Mark (BOM) para obligar a Excel a abrirlo como UTF-8
+
+    // Unir cabeceras con punto y coma (Estándar regional de Excel)
+    csvContent += headers.join(";") + "\r\n";
+
+    data.forEach(row => {
+      const line = [
+        sanitizeCsvField(row["CODIGO"]),
+        sanitizeCsvField(row["ACCION FORMATIVA"]),
+        sanitizeCsvField(row["FECHA INICIO"] || row["FECHA INICIO "]),
+        sanitizeCsvField(row["FECHA TERMINO"] || row["FECHA TERMINO "]),
+        sanitizeCsvField(row["TOTAL PARTICIPANTES"] || row["TOTAL PARTICIPANTES "]),
+        sanitizeCsvField(row["TOTAL EGRESADOS"] || row["TOTAL EGRESADOS "]),
+        sanitizeCsvField(row["DURACION"] || row["DURACION "]),
+        sanitizeCsvField(row["HORAS EJECUTADAS"] || row["HORAS EJECUTADAS "]),
+        sanitizeCsvField(row["ESTADO"])
+      ];
+      csvContent += line.join(";") + "\r\n";
+    });
+
+    // Crear un blob y forzar descarga
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+
+    const formattedDate = new Date().toISOString().split('T')[0];
+    link.setAttribute("href", url);
+    link.setAttribute("download", `Reporte_Ejecucion_ZF_${state.user.rnc}_${formattedDate}.csv`);
+    link.style.visibility = 'hidden';
+
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  }
+
+  /**
+   * Helper para sanitizar campos CSV (escapar comillas y punto y coma)
+   */
+  function sanitizeCsvField(field) {
+    if (field === null || field === undefined) return "";
+    let str = String(field).trim();
+    // Reemplazar punto y coma por coma para no romper celdas, o envolver en comillas
+    if (str.includes(";") || str.includes("\"") || str.includes("\n")) {
+      str = str.replace(/"/g, '""');
+      return `"${str}"`;
+    }
+    return str;
+  }
+</script>

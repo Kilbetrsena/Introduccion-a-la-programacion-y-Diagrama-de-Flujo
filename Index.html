@@ -1,0 +1,826 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>INFOTEP - Dashboard Zona Franca</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FontAwesome Icons para estética moderna -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" integrity="sha512-iecdLmaskl7CVkqkXNQ/ZH/XLlvWZOJyj7Yy7tcenmpD1ypASozpmT/E0iPtmFIB46ZmdtAc9eNBvH0H/ZpiBw==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+  <!-- Google Fonts (Inter) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <!-- Estilos Personalizados -->
+  <?!= include('Styles'); ?>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased font-sans">
+
+  <!-- ==================== PANTALLA DE LOGIN ==================== -->
+  <div id="login-container" class="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-900 via-[#002F87] to-[#001D56] p-4">
+    <div class="bg-white/95 backdrop-blur-md rounded-2xl shadow-2xl p-8 max-w-md w-full border border-white/20 transition-all duration-300 transform hover:scale-[1.01]">
+      <div class="text-center mb-8">
+        <!-- Logo de INFOTEP cargado dinámicamente con fallback por si hay bloqueo de redirección de Drive -->
+        <div class="flex justify-center mb-4">
+          <img src="https://drive.google.com/thumbnail?id=126PPYBLfeAqaP_gCIZAPS0KtgG8UNZPZ&sz=w300"
+               alt="INFOTEP Logo"
+               class="h-20 w-auto object-contain drop-shadow"
+               onerror="this.onerror=null; this.src='https://upload.wikimedia.org/wikipedia/commons/2/23/Logo_INFOTEP.png';">
+        </div>
+        <h2 class="text-2xl font-bold text-[#002F87]">Zona Franca</h2>
+        <p class="text-sm text-slate-500 mt-1">Plataforma Exclusiva de Ejecución y Planificación</p>
+      </div>
+
+      <form id="login-form" class="space-y-6" onsubmit="handleLogin(event)">
+        <!-- Input Usuario -->
+        <div>
+          <label for="username" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">Usuario (RNC de la Empresa)</label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+              <i class="fa-solid fa-building"></i>
+            </span>
+            <input type="text" id="username" name="username" required
+                   class="w-full pl-10 pr-4 py-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#002F87] focus:border-transparent outline-none transition placeholder:text-slate-400"
+                   placeholder="Ej: 131742468">
+          </div>
+        </div>
+
+        <!-- Input Contraseña -->
+        <div>
+          <label for="password" class="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-2">Contraseña</label>
+          <div class="relative">
+            <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+              <i class="fa-solid fa-lock"></i>
+            </span>
+            <input type="password" id="password" name="password" required
+                   class="w-full pl-10 pr-10 py-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#002F87] focus:border-transparent outline-none transition placeholder:text-slate-400"
+                   placeholder="Ingrese su RNC nuevamente">
+            <span class="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-400 cursor-pointer hover:text-[#002F87]" onclick="togglePasswordVisibility()">
+              <i id="password-eye-icon" class="fa-solid fa-eye"></i>
+            </span>
+          </div>
+        </div>
+
+        <!-- Alerta de Error -->
+        <div id="login-error" class="hidden flex items-start space-x-2 bg-red-50 border border-red-200 text-red-600 p-3 rounded-xl text-sm">
+          <i class="fa-solid fa-circle-exclamation mt-0.5"></i>
+          <span id="login-error-text">Credenciales incorrectas. Intente de nuevo.</span>
+        </div>
+
+        <!-- Botón de Envío -->
+        <button type="submit" id="btn-login"
+                class="w-full bg-[#002F87] hover:bg-[#00215e] text-white py-3.5 rounded-xl font-semibold shadow-lg shadow-blue-900/20 hover:shadow-xl transition flex items-center justify-center space-x-2">
+          <span>Ingresar al Sistema</span>
+          <i class="fa-solid fa-arrow-right"></i>
+        </button>
+      </form>
+
+      <div class="mt-8 pt-6 border-t border-slate-100 text-center">
+        <p class="text-xs text-slate-400">Instituto Nacional de Formación Técnico Profesional © <span id="current-year"></span></p>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ==================== CONTENEDOR PRINCIPAL (SPA) ==================== -->
+  <div id="app-container" class="hidden min-h-screen flex flex-col md:flex-row bg-slate-50">
+
+    <!-- SIDEBAR (MENÚ LATERAL RESPONSIVO - ESTILO POS) -->
+    <aside id="sidebar" class="bg-gradient-to-b from-[#002F87] to-[#001D56] text-white w-full md:w-64 flex-shrink-0 flex flex-col justify-between transition-all duration-300 md:relative fixed inset-y-0 left-0 z-40 transform -translate-x-full md:translate-x-0">
+
+      <!-- Parte Superior del Sidebar -->
+      <div>
+        <!-- Logo y botón cerrar en móvil -->
+        <div class="p-5 border-b border-white/10 flex items-center justify-between">
+          <div class="flex items-center space-x-3">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/2/23/Logo_INFOTEP.png" alt="INFOTEP Logo" class="h-10 w-auto bg-white rounded-lg p-1">
+            <div>
+              <h1 class="text-sm font-bold tracking-wider uppercase">INFOTEP</h1>
+              <p class="text-[10px] text-blue-200 uppercase tracking-widest">Zona Franca</p>
+            </div>
+          </div>
+          <!-- Botón de cerrar sidebar en móvil -->
+          <button class="md:hidden text-white/80 hover:text-white" onclick="toggleSidebar()">
+            <i class="fa-solid fa-times text-xl"></i>
+          </button>
+        </div>
+
+        <!-- Nombre de la Empresa Activa -->
+        <div class="p-4 bg-white/5 border-b border-white/5 flex items-center space-x-3">
+          <div class="h-8 w-8 bg-[#00D1FF] text-white flex items-center justify-center rounded-lg font-bold text-sm shrink-0">
+            <i class="fa-solid fa-building-circle-check"></i>
+          </div>
+          <div class="overflow-hidden">
+            <p class="text-[10px] text-blue-200 font-medium uppercase tracking-wider">Empresa Activa</p>
+            <p id="active-company-name" class="text-xs font-semibold text-white truncate">Cargando...</p>
+            <p id="active-company-rnc" class="text-[9px] text-blue-300 tracking-widest"></p>
+          </div>
+        </div>
+
+        <!-- Opciones de Navegación del Menú (Estilo POS) -->
+        <nav class="p-3 space-y-1">
+          <button onclick="switchTab('dashboard')" id="nav-dashboard"
+                  class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium transition duration-150 text-white/80 hover:bg-white/10 hover:text-white">
+            <i class="fa-solid fa-chart-line text-lg w-6"></i>
+            <span>Dashboard</span>
+          </button>
+
+          <button onclick="switchTab('planificacion')" id="nav-planificacion"
+                  class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium transition duration-150 text-white/80 hover:bg-white/10 hover:text-white">
+            <i class="fa-solid fa-calendar-days text-lg w-6"></i>
+            <span>Planificación General</span>
+          </button>
+
+          <button onclick="switchTab('estadisticas')" id="nav-estadisticas"
+                  class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium transition duration-150 text-white/80 hover:bg-white/10 hover:text-white">
+            <i class="fa-solid fa-chart-pie text-lg w-6"></i>
+            <span>Estadísticas Generales</span>
+          </button>
+
+          <button onclick="switchTab('egresados')" id="nav-egresados"
+                  class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium transition duration-150 text-white/80 hover:bg-white/10 hover:text-white">
+            <i class="fa-solid fa-user-graduate text-lg w-6"></i>
+            <span>Egresados</span>
+          </button>
+
+          <button onclick="switchTab('descargar')" id="nav-descargar"
+                  class="nav-btn w-full flex items-center space-x-3 px-4 py-3 rounded-xl text-sm font-medium transition duration-150 text-white/80 hover:bg-white/10 hover:text-white">
+            <i class="fa-solid fa-cloud-arrow-down text-lg w-6"></i>
+            <span>Descargar Datos</span>
+          </button>
+        </nav>
+      </div>
+
+      <!-- Parte Inferior del Sidebar -->
+      <div class="p-4 border-t border-white/10">
+        <button onclick="handleLogout()"
+                class="w-full flex items-center justify-center space-x-2 bg-red-600/20 hover:bg-red-600 border border-red-500/30 hover:border-transparent text-white/90 hover:text-white py-2.5 rounded-xl text-xs font-semibold transition">
+          <i class="fa-solid fa-power-off"></i>
+          <span>Cerrar Sesión</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Fondo opaco para cerrar sidebar en móvil -->
+    <div id="sidebar-overlay" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-sm z-30 md:hidden" onclick="toggleSidebar()"></div>
+
+    <!-- CONTENIDO PRINCIPAL -->
+    <main class="flex-1 flex flex-col min-w-0 overflow-y-auto h-screen relative">
+
+      <!-- Encabezado Superior Movible -->
+      <header class="bg-white border-b border-slate-100 px-6 py-4 flex items-center justify-between sticky top-0 z-20 shadow-sm shadow-slate-100/50">
+        <div class="flex items-center space-x-3">
+          <!-- Botón de apertura sidebar móvil -->
+          <button class="md:hidden text-slate-600 hover:text-[#002F87]" onclick="toggleSidebar()">
+            <i class="fa-solid fa-bars text-xl"></i>
+          </button>
+          <h2 id="current-section-title" class="text-xl font-bold text-slate-800">Dashboard</h2>
+        </div>
+
+        <div class="flex items-center space-x-4">
+          <!-- Reloj / Fecha actual -->
+          <span id="header-date" class="hidden sm:inline-flex items-center text-xs font-semibold text-slate-500 bg-slate-100 px-3 py-1.5 rounded-lg space-x-2">
+            <i class="fa-regular fa-calendar text-[#002F87]"></i>
+            <span id="date-text"></span>
+          </span>
+          <!-- Perfil Usuario -->
+          <div class="flex items-center space-x-2">
+            <div class="h-8 w-8 rounded-full bg-blue-100 flex items-center justify-center text-[#002F87] font-bold text-xs shadow-inner">
+              <i class="fa-solid fa-user-tie"></i>
+            </div>
+            <span class="text-xs font-semibold text-slate-700 hidden sm:inline" id="user-display-name">Representante</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- SECCIONES DE LA SPA -->
+      <div class="p-6 flex-1 max-w-7xl w-full mx-auto space-y-6">
+
+        <!-- ==================== PESTAÑA: DASHBOARD ==================== -->
+        <section id="tab-dashboard" class="space-y-6">
+
+          <!-- FILA 1: KPIs Principales (8 Métricas Solicitadas con colores y diseño fresco) -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+
+            <!-- KPI 1: Total Acciones Coordinadas -->
+            <div class="kpi-card bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex items-center justify-between transition-all duration-200">
+              <div class="space-y-2">
+                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Acciones Coordinadas</span>
+                <h3 id="kpi-coordinadas" class="text-3xl font-extrabold text-[#002F87]">0</h3>
+                <span class="text-[10px] text-indigo-500 font-semibold bg-indigo-50 px-2 py-0.5 rounded-full inline-block">Planificadas</span>
+              </div>
+              <div class="kpi-icon bg-indigo-50 text-indigo-600 rounded-xl p-3.5">
+                <i class="fa-solid fa-folder-open text-2xl"></i>
+              </div>
+            </div>
+
+            <!-- KPI 2: Acciones en Estado "Cerrado" -->
+            <div class="kpi-card bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex items-center justify-between transition-all duration-200">
+              <div class="space-y-2">
+                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Acciones Cerradas</span>
+                <h3 id="kpi-cerradas" class="text-3xl font-extrabold text-emerald-600">0</h3>
+                <span class="text-[10px] text-emerald-600 font-semibold bg-emerald-50 px-2 py-0.5 rounded-full inline-block">Finalizadas</span>
+              </div>
+              <div class="kpi-icon bg-emerald-50 text-emerald-600 rounded-xl p-3.5">
+                <i class="fa-solid fa-circle-check text-2xl"></i>
+              </div>
+            </div>
+
+            <!-- KPI 3: Acciones en Estado "Iniciado" -->
+            <div class="kpi-card bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex items-center justify-between transition-all duration-200">
+              <div class="space-y-2">
+                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Acciones Iniciadas</span>
+                <h3 id="kpi-iniciadas" class="text-3xl font-extrabold text-amber-500">0</h3>
+                <span class="text-[10px] text-amber-600 font-semibold bg-amber-50 px-2 py-0.5 rounded-full inline-block">En ejecución</span>
+              </div>
+              <div class="kpi-icon bg-amber-50 text-amber-500 rounded-xl p-3.5">
+                <i class="fa-solid fa-spinner animate-spin-slow text-2xl"></i>
+              </div>
+            </div>
+
+            <!-- KPI 4: Porcentaje de Seguimiento (Cerradas vs todas codificadas) -->
+            <div class="kpi-card bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex items-center justify-between transition-all duration-200">
+              <div class="space-y-2">
+                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">% Seguimiento</span>
+                <h3 id="kpi-porcentaje-seguimiento" class="text-3xl font-extrabold text-[#00D1FF]">0%</h3>
+                <span class="text-[10px] text-sky-600 font-semibold bg-sky-50 px-2 py-0.5 rounded-full inline-block">Cerradas vs Todas</span>
+              </div>
+              <div class="kpi-icon bg-sky-50 text-[#00D1FF] rounded-xl p-3.5">
+                <i class="fa-solid fa-bullseye text-2xl"></i>
+              </div>
+            </div>
+
+            <!-- KPI 5: Total de Egresados -->
+            <div class="kpi-card bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex items-center justify-between transition-all duration-200">
+              <div class="space-y-2">
+                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Total Egresados</span>
+                <h3 id="kpi-egresados" class="text-3xl font-extrabold text-pink-600">0</h3>
+                <span class="text-[10px] text-pink-600 font-semibold bg-pink-50 px-2 py-0.5 rounded-full inline-block">Certificados</span>
+              </div>
+              <div class="kpi-icon bg-pink-50 text-pink-600 rounded-xl p-3.5">
+                <i class="fa-solid fa-user-graduate text-2xl"></i>
+              </div>
+            </div>
+
+            <!-- KPI 6: Total de Horas Ejecutadas -->
+            <div class="kpi-card bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex items-center justify-between transition-all duration-200">
+              <div class="space-y-2">
+                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Horas Ejecutadas</span>
+                <h3 id="kpi-horas" class="text-3xl font-extrabold text-violet-600">0</h3>
+                <span class="text-[10px] text-violet-600 font-semibold bg-violet-50 px-2 py-0.5 rounded-full inline-block">Acumulado</span>
+              </div>
+              <div class="kpi-icon bg-violet-50 text-violet-600 rounded-xl p-3.5">
+                <i class="fa-solid fa-business-time text-2xl"></i>
+              </div>
+            </div>
+
+            <!-- KPI 7: Porcentaje de Ejecución (DURACION vs HORAS EJECUTADAS) -->
+            <div class="kpi-card bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex items-center justify-between transition-all duration-200">
+              <div class="space-y-2">
+                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">% Ejecución</span>
+                <h3 id="kpi-porcentaje-ejecucion" class="text-3xl font-extrabold text-teal-600">0%</h3>
+                <span class="text-[10px] text-teal-600 font-semibold bg-teal-50 px-2 py-0.5 rounded-full inline-block">Horas vs Duración</span>
+              </div>
+              <div class="kpi-icon bg-teal-50 text-teal-600 rounded-xl p-3.5">
+                <i class="fa-solid fa-chart-line text-2xl"></i>
+              </div>
+            </div>
+
+            <!-- KPI 8: % Ejecución por Trimestre -->
+            <div class="kpi-card bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex items-center justify-between transition-all duration-200 cursor-pointer hover:border-blue-300" onclick="openTrimestralModal()">
+              <div class="space-y-2">
+                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider">Ejecución Trimestral</span>
+                <h3 id="kpi-porcentaje-trimestre" class="text-lg font-extrabold text-[#002F87]">Clic para detalles</h3>
+                <span class="text-[10px] text-blue-600 font-semibold bg-blue-50 px-2 py-0.5 rounded-full inline-block">Ver trimestres</span>
+              </div>
+              <div class="kpi-icon bg-blue-50 text-[#002F87] rounded-xl p-3.5">
+                <i class="fa-solid fa-calendar-check text-2xl"></i>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- FILA 2: Gráficos de Datos (Pastel, Barras por mes, Línea de tendencia mensual) -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+
+            <!-- Gráfico 1: Pastel (Distribución por Estado) -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm flex flex-col justify-between">
+              <div>
+                <h4 class="text-sm font-bold text-slate-700 uppercase tracking-wider mb-2">Distribución por Estado</h4>
+                <p class="text-xs text-slate-400 mb-4">Proporción de acciones coordinadas de la empresa</p>
+              </div>
+              <div class="relative h-64 flex items-center justify-center">
+                <canvas id="chart-estados"></canvas>
+              </div>
+            </div>
+
+            <!-- Gráfico 2: Barras por Mes -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm flex flex-col justify-between">
+              <div>
+                <h4 class="text-sm font-bold text-slate-700 uppercase tracking-wider mb-2">Acciones Formatvas por Mes</h4>
+                <p class="text-xs text-slate-400 mb-4">Cantidad de programas iniciados mensualmente</p>
+              </div>
+              <div class="relative h-64">
+                <canvas id="chart-mes-barras"></canvas>
+              </div>
+            </div>
+
+            <!-- Gráfico 3: Línea de Tendencia Mensual -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-100 shadow-sm flex flex-col justify-between">
+              <div>
+                <h4 class="text-sm font-bold text-slate-700 uppercase tracking-wider mb-2">Tendencia Mensual de Horas</h4>
+                <p class="text-xs text-slate-400 mb-4">Evolución de horas ejecutadas en el tiempo</p>
+              </div>
+              <div class="relative h-64">
+                <canvas id="chart-horas-tendencia"></canvas>
+              </div>
+            </div>
+
+          </div>
+        </section>
+
+
+        <!-- ==================== PESTAÑA: PLANIFICACIÓN GENERAL ==================== -->
+        <section id="tab-planificacion" class="hidden space-y-6">
+          <!-- Filtros de fecha -->
+          <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
+            <h4 class="text-sm font-bold text-slate-700 uppercase tracking-wider mb-4 flex items-center space-x-2">
+              <i class="fa-solid fa-filter text-[#002F87]"></i>
+              <span>Filtrar Planificación por Rango de Meses</span>
+            </h4>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+              <div>
+                <label for="plan-month-start" class="block text-xs font-semibold text-slate-500 uppercase mb-2">Mes Desde</label>
+                <input type="month" id="plan-month-start"
+                       class="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#002F87] focus:border-transparent outline-none text-sm"
+                       onchange="applyPlanificacionFilter()">
+              </div>
+              <div>
+                <label for="plan-month-end" class="block text-xs font-semibold text-slate-500 uppercase mb-2">Mes Hasta</label>
+                <input type="month" id="plan-month-end"
+                       class="w-full px-4 py-2.5 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#002F87] focus:border-transparent outline-none text-sm"
+                       onchange="applyPlanificacionFilter()">
+              </div>
+              <div>
+                <button onclick="clearPlanificacionFilter()"
+                        class="w-full bg-slate-100 hover:bg-slate-200 text-slate-600 font-semibold py-2.5 rounded-xl text-sm transition flex items-center justify-center space-x-2">
+                  <i class="fa-solid fa-filter-circle-xmark"></i>
+                  <span>Restablecer Filtros</span>
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Sumatorias de Planificación (3 Tarjetas con colores y diseño dinámico) -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+
+            <!-- Acciones Cerradas en Período -->
+            <div class="bg-gradient-to-br from-emerald-500 to-emerald-600 text-white rounded-2xl p-6 shadow-lg shadow-emerald-500/10 flex items-center justify-between">
+              <div>
+                <p class="text-xs font-medium text-emerald-100 uppercase tracking-wider">Acciones Cerradas</p>
+                <h3 id="plan-sum-cerradas" class="text-4xl font-extrabold mt-2">0</h3>
+                <span class="text-[10px] text-emerald-100/80 mt-1 block">En el período seleccionado</span>
+              </div>
+              <div class="bg-white/10 p-4 rounded-2xl">
+                <i class="fa-solid fa-graduation-cap text-3xl text-white"></i>
+              </div>
+            </div>
+
+            <!-- Total Egresados en Período -->
+            <div class="bg-gradient-to-br from-[#00D1FF] to-[#0092B2] text-white rounded-2xl p-6 shadow-lg shadow-sky-500/10 flex items-center justify-between">
+              <div>
+                <p class="text-xs font-medium text-sky-100 uppercase tracking-wider">Total Egresados</p>
+                <h3 id="plan-sum-egresados" class="text-4xl font-extrabold mt-2">0</h3>
+                <span class="text-[10px] text-sky-100/80 mt-1 block">Alumnos certificados</span>
+              </div>
+              <div class="bg-white/10 p-4 rounded-2xl">
+                <i class="fa-solid fa-users text-3xl text-white"></i>
+              </div>
+            </div>
+
+            <!-- Horas Ejecutadas en Período -->
+            <div class="bg-gradient-to-br from-indigo-500 to-indigo-600 text-white rounded-2xl p-6 shadow-lg shadow-indigo-500/10 flex items-center justify-between">
+              <div>
+                <p class="text-xs font-medium text-indigo-100 uppercase tracking-wider">Horas Ejecutadas</p>
+                <h3 id="plan-sum-horas" class="text-4xl font-extrabold mt-2">0</h3>
+                <span class="text-[10px] text-indigo-100/80 mt-1 block">Invertidas en formación</span>
+              </div>
+              <div class="bg-white/10 p-4 rounded-2xl">
+                <i class="fa-solid fa-clock text-3xl text-white"></i>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Detalle de la Planificación en Período -->
+          <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+            <div class="p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/50">
+              <h4 class="text-sm font-bold text-slate-700 uppercase tracking-wider">Detalles de Acciones en el Período</h4>
+              <span id="plan-period-badge" class="text-xs font-semibold text-blue-600 bg-blue-50 px-3 py-1 rounded-full">Todo el historial</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-100 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                    <th class="py-4 px-6">Código</th>
+                    <th class="py-4 px-6">Acción Formativa</th>
+                    <th class="py-4 px-6">Fecha Inicio</th>
+                    <th class="py-4 px-6">Fecha Término</th>
+                    <th class="py-4 px-6 text-center">Egresados</th>
+                    <th class="py-4 px-6 text-center">Horas Ejecutadas</th>
+                    <th class="py-4 px-6">Estado</th>
+                  </tr>
+                </thead>
+                <tbody id="plan-table-body" class="divide-y divide-slate-50 text-sm">
+                  <!-- Inserción dinámica por JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+
+        <!-- ==================== PESTAÑA: ESTADÍSTICAS GENERALES ==================== -->
+        <section id="tab-estadisticas" class="hidden space-y-6">
+
+          <!-- Filtros de Búsqueda -->
+          <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm space-y-4">
+            <h4 class="text-sm font-bold text-slate-700 uppercase tracking-wider flex items-center space-x-2">
+              <i class="fa-solid fa-magnifying-glass text-[#002F87]"></i>
+              <span>Filtros de Búsqueda de Acciones</span>
+            </h4>
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+              <!-- Búsqueda por Código -->
+              <div>
+                <label for="search-codigo" class="block text-xs font-semibold text-slate-500 uppercase mb-2">Búsqueda por Código</label>
+                <div class="relative">
+                  <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                    <i class="fa-solid fa-qrcode"></i>
+                  </span>
+                  <input type="text" id="search-codigo"
+                         class="w-full pl-9 pr-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#002F87] focus:border-transparent outline-none text-sm"
+                         placeholder="Ej: Código..." oninput="applyEstadisticasFilter()">
+                </div>
+              </div>
+
+              <!-- Filtro por Estado -->
+              <div>
+                <label for="search-estado" class="block text-xs font-semibold text-slate-500 uppercase mb-2">Filtrar por Estado</label>
+                <select id="search-estado"
+                        class="w-full px-3 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#002F87] focus:border-transparent outline-none text-sm"
+                        onchange="applyEstadisticasFilter()">
+                  <option value="">Todos los Estados</option>
+                  <option value="CERRADO">Cerrado</option>
+                  <option value="INICIADO">Iniciado</option>
+                </select>
+              </div>
+
+              <!-- Fecha Desde -->
+              <div>
+                <label for="search-date-start" class="block text-xs font-semibold text-slate-500 uppercase mb-2">Desde (Mes)</label>
+                <input type="month" id="search-date-start"
+                       class="w-full px-3 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#002F87] focus:border-transparent outline-none text-sm"
+                       onchange="applyEstadisticasFilter()">
+              </div>
+
+              <!-- Fecha Hasta -->
+              <div>
+                <label for="search-date-end" class="block text-xs font-semibold text-slate-500 uppercase mb-2">Hasta (Mes)</label>
+                <input type="month" id="search-date-end"
+                       class="w-full px-3 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#002F87] focus:border-transparent outline-none text-sm"
+                       onchange="applyEstadisticasFilter()">
+              </div>
+            </div>
+
+            <div class="flex justify-end pt-2">
+              <button onclick="clearEstadisticasFilters()"
+                      class="px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl text-xs font-bold transition flex items-center space-x-1.5">
+                <i class="fa-solid fa-filter-circle-xmark"></i>
+                <span>Limpiar Filtros</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Tabla de Datos Generales -->
+          <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+            <div class="p-5 border-b border-slate-100 flex items-center justify-between">
+              <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Acciones Formativas Coordinadas</span>
+              <span id="stats-total-rows" class="text-xs font-semibold text-[#002F87] bg-blue-50 px-3 py-1 rounded-full">0 Registros</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-100 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                    <th class="py-4 px-6">Código</th>
+                    <th class="py-4 px-6">Acción Formativa</th>
+                    <th class="py-4 px-6">Fecha Inicio</th>
+                    <th class="py-4 px-6">Fecha Término</th>
+                    <th class="py-4 px-6 text-center">Egresados</th>
+                    <th class="py-4 px-6 text-center">Horas</th>
+                    <th class="py-4 px-6">Estado</th>
+                    <th class="py-4 px-6 text-center">Acción</th>
+                  </tr>
+                </thead>
+                <tbody id="stats-table-body" class="divide-y divide-slate-50 text-sm">
+                  <!-- Inserción dinámica por JS -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+
+        <!-- ==================== PESTAÑA: EGRESADOS ==================== -->
+        <section id="tab-egresados" class="hidden space-y-6">
+          <!-- Formulario de Consulta de Egresados por Código -->
+          <div class="bg-white p-6 rounded-2xl border border-slate-100 shadow-sm">
+            <h4 class="text-sm font-bold text-slate-700 uppercase tracking-wider mb-4 flex items-center space-x-2">
+              <i class="fa-solid fa-user-graduate text-[#002F87]"></i>
+              <span>Consultar Egresados por Código de Acción Formativa</span>
+            </h4>
+            <form onsubmit="handleEgresadosSearch(event)" class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
+              <div class="md:col-span-3">
+                <label for="egresados-search-code" class="block text-xs font-semibold text-slate-500 uppercase mb-2">Código de la Acción Formativa</label>
+                <div class="relative">
+                  <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-slate-400">
+                    <i class="fa-solid fa-search"></i>
+                  </span>
+                  <input type="text" id="egresados-search-code" required
+                         class="w-full pl-10 pr-4 py-3 border border-slate-200 rounded-xl focus:ring-2 focus:ring-[#002F87] focus:border-transparent outline-none text-sm font-semibold"
+                         placeholder="Ej: Ingrese un código registrado de su empresa para ver alumnos">
+                </div>
+              </div>
+              <div>
+                <button type="submit" id="btn-search-egresados"
+                        class="w-full bg-[#002F87] hover:bg-[#00215e] text-white py-3.5 rounded-xl font-semibold shadow transition flex items-center justify-center space-x-2">
+                  <i class="fa-solid fa-magnifying-glass"></i>
+                  <span>Buscar Egresados</span>
+                </button>
+              </div>
+            </form>
+          </div>
+
+          <!-- Contenedor de Resultados -->
+          <div id="egresados-results-container" class="hidden space-y-4">
+
+            <!-- Resumen del código consultado -->
+            <div class="bg-[#002F87] text-white p-5 rounded-2xl shadow flex flex-col md:flex-row md:items-center justify-between">
+              <div>
+                <span class="text-xs uppercase tracking-wider text-blue-200 font-medium">Búsqueda de egresados para el código</span>
+                <h3 id="egresados-res-code" class="text-2xl font-bold mt-1">CÓDIGO - EJEMPLO</h3>
+                <p id="egresados-res-course" class="text-sm text-blue-100 mt-1">Nombre de la acción formativa asociada</p>
+              </div>
+              <div class="mt-4 md:mt-0 bg-white/10 px-5 py-3 rounded-xl text-center md:text-right shrink-0">
+                <span class="text-xs uppercase text-blue-200 block">Total Encontrados</span>
+                <span id="egresados-res-count" class="text-3xl font-black">0</span>
+              </div>
+            </div>
+
+            <!-- Tabla de Resultados de Alumnos -->
+            <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+              <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                  <thead>
+                    <tr class="bg-slate-50 border-b border-slate-100 text-[11px] font-bold text-slate-400 uppercase tracking-wider">
+                      <th class="py-4 px-6">ID Egresado</th>
+                      <th class="py-4 px-6">Nombre Completo</th>
+                      <th class="py-4 px-6 text-center">Calificación</th>
+                      <th class="py-4 px-6 text-center">Estado de Aprobación</th>
+                    </tr>
+                  </thead>
+                  <tbody id="egresados-table-body" class="divide-y divide-slate-50 text-sm">
+                    <!-- Inserción dinámica de egresados -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+
+          <!-- Vista Vacía / No Encontrado -->
+          <div id="egresados-empty-state" class="bg-white rounded-2xl border border-slate-100 p-12 text-center shadow-sm max-w-lg mx-auto">
+            <div class="h-20 w-20 bg-slate-50 text-slate-400 flex items-center justify-center rounded-full mx-auto mb-4">
+              <i class="fa-solid fa-user-slash text-3xl"></i>
+            </div>
+            <h5 class="text-base font-bold text-slate-700">No se ha realizado ninguna búsqueda</h5>
+            <p class="text-sm text-slate-400 mt-2 max-w-sm mx-auto">Ingrese un código válido de acción formativa perteneciente a su empresa en el formulario superior para ver la lista de estudiantes aprobados.</p>
+          </div>
+        </section>
+
+
+        <!-- ==================== PESTAÑA: DESCARGAR DATOS ==================== -->
+        <section id="tab-descargar" class="hidden space-y-6">
+          <div class="max-w-2xl mx-auto bg-white border border-slate-100 p-8 rounded-2xl shadow-sm text-center space-y-6">
+            <div class="h-24 w-24 bg-blue-50 text-[#002F87] flex items-center justify-center rounded-full mx-auto shadow-inner">
+              <i class="fa-solid fa-file-excel text-4xl"></i>
+            </div>
+            <div>
+              <h3 class="text-xl font-bold text-slate-800">Exportar Datos de Zona Franca</h3>
+              <p class="text-sm text-slate-400 mt-2 max-w-md mx-auto">Genere un reporte en Excel (Formato XML/CSV optimizado) que contiene el listado de todas las acciones formativas registradas para su empresa.</p>
+            </div>
+
+            <!-- Campos incluidos en la descarga -->
+            <div class="bg-slate-50 p-4 rounded-xl text-left border border-slate-100">
+              <span class="text-xs font-bold text-slate-500 uppercase tracking-wider block mb-3 text-center">Columnas Incluidas en la Descarga</span>
+              <div class="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs font-semibold text-slate-600">
+                <div class="flex items-center space-x-2"><i class="fa-solid fa-square-check text-emerald-500"></i> <span>Código</span></div>
+                <div class="flex items-center space-x-2"><i class="fa-solid fa-square-check text-emerald-500"></i> <span>Acción Formativa</span></div>
+                <div class="flex items-center space-x-2"><i class="fa-solid fa-square-check text-emerald-500"></i> <span>Fecha Inicio</span></div>
+                <div class="flex items-center space-x-2"><i class="fa-solid fa-square-check text-emerald-500"></i> <span>Fecha Término</span></div>
+                <div class="flex items-center space-x-2"><i class="fa-solid fa-square-check text-emerald-500"></i> <span>Total Partic.</span></div>
+                <div class="flex items-center space-x-2"><i class="fa-solid fa-square-check text-emerald-500"></i> <span>Total Egresados</span></div>
+                <div class="flex items-center space-x-2"><i class="fa-solid fa-square-check text-emerald-500"></i> <span>Duración</span></div>
+                <div class="flex items-center space-x-2"><i class="fa-solid fa-square-check text-emerald-500"></i> <span>Horas Ejec.</span></div>
+                <div class="flex items-center space-x-2"><i class="fa-solid fa-square-check text-emerald-500"></i> <span>Estado</span></div>
+              </div>
+            </div>
+
+            <!-- Botón de Descarga -->
+            <div class="pt-4">
+              <button onclick="downloadExcelData()"
+                      class="w-full bg-[#002F87] hover:bg-[#00215e] text-white py-3.5 rounded-xl font-semibold shadow-lg shadow-blue-900/10 hover:shadow-xl transition flex items-center justify-center space-x-3">
+                <i class="fa-solid fa-file-arrow-down text-lg"></i>
+                <span>Descargar Reporte en Excel</span>
+              </button>
+              <span class="text-[10px] text-slate-400 mt-2 block">Descarga directa compatible con Microsoft Excel y Google Sheets.</span>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </main>
+  </div>
+
+
+  <!-- ==================== VENTANAS MODALES (MODERNO INTERACTIVO) ==================== -->
+
+  <!-- 1. Modal Detalle de Código (Pestaña Estadísticas) -->
+  <div id="modal-detalle-codigo" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden transform scale-95 transition-all duration-300">
+
+      <!-- Cabecera del Modal -->
+      <div class="bg-gradient-to-r from-[#002F87] to-blue-800 text-white p-6 flex justify-between items-center">
+        <div>
+          <span class="text-xs text-blue-200 uppercase tracking-widest font-semibold block">Detalle de Acción Formativa</span>
+          <h3 id="modal-codigo-title" class="text-xl font-bold mt-1">CÓDIGO - CURSO</h3>
+        </div>
+        <button onclick="closeDetalleModal()" class="text-white/80 hover:text-white bg-white/10 hover:bg-white/20 p-2.5 rounded-full transition">
+          <i class="fa-solid fa-times text-lg"></i>
+        </button>
+      </div>
+
+      <!-- Contenido del Modal -->
+      <div class="p-6 space-y-6">
+        <div class="grid grid-cols-2 gap-4">
+          <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-100">
+            <span class="text-[10px] text-slate-400 uppercase tracking-wider font-semibold block">Fecha de Inicio</span>
+            <span id="modal-codigo-inicio" class="text-sm font-bold text-slate-700">-</span>
+          </div>
+          <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-100">
+            <span class="text-[10px] text-slate-400 uppercase tracking-wider font-semibold block">Fecha de Término</span>
+            <span id="modal-codigo-termino" class="text-sm font-bold text-slate-700">-</span>
+          </div>
+          <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-100">
+            <span class="text-[10px] text-slate-400 uppercase tracking-wider font-semibold block">Total Egresados</span>
+            <span id="modal-codigo-egresados" class="text-sm font-bold text-pink-600">-</span>
+          </div>
+          <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-100">
+            <span class="text-[10px] text-slate-400 uppercase tracking-wider font-semibold block">Horas Ejecutadas</span>
+            <span id="modal-codigo-horas" class="text-sm font-bold text-violet-600">-</span>
+          </div>
+          <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-100">
+            <span class="text-[10px] text-slate-400 uppercase tracking-wider font-semibold block">Estado Actual</span>
+            <span id="modal-codigo-estado" class="text-sm font-bold text-slate-700">-</span>
+          </div>
+          <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-100">
+            <span class="text-[10px] text-slate-400 uppercase tracking-wider font-semibold block">Total Participantes</span>
+            <span id="modal-codigo-participantes" class="text-sm font-bold text-blue-600">-</span>
+          </div>
+          <div class="bg-slate-50 p-3.5 rounded-xl border border-slate-100 col-span-2">
+            <span class="text-[10px] text-slate-400 uppercase tracking-wider font-semibold block">Departamento / Facilitador (Asesor)</span>
+            <span id="modal-codigo-asesor" class="text-sm font-bold text-slate-700">-</span>
+          </div>
+        </div>
+
+        <div class="bg-blue-50/50 p-4 rounded-xl border border-blue-100 flex items-start space-x-3">
+          <i class="fa-solid fa-circle-info text-[#002F87] mt-0.5"></i>
+          <div>
+            <h5 class="text-xs font-bold text-[#002F87]">Información Importante</h5>
+            <p class="text-[11px] text-slate-500 mt-1">Los datos detallados en este panel corresponden al registro definitivo proporcionado por el asesor técnico y procesado por INFOTEP. Para solicitar correcciones de esta información, póngase en contacto con su gestor de Zona Franca asignado.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pie del Modal -->
+      <div class="bg-slate-50 p-4 border-t border-slate-100 flex justify-end">
+        <button onclick="closeDetalleModal()" class="px-5 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold rounded-xl text-xs transition">
+          Cerrar Panel de Detalles
+        </button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- 2. Modal Detalle Trimestral (Pestaña Dashboard) -->
+  <div id="modal-detalle-trimestres" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white w-full max-w-4xl rounded-2xl shadow-2xl overflow-hidden transform scale-95 transition-all duration-300 flex flex-col max-h-[85vh]">
+
+      <!-- Cabecera del Modal -->
+      <div class="bg-gradient-to-r from-blue-900 to-[#002F87] text-white p-5 flex justify-between items-center shrink-0">
+        <div>
+          <span class="text-xs text-blue-200 uppercase tracking-widest font-semibold block">Análisis de Ejecución por Trimestre</span>
+          <h3 class="text-lg font-bold mt-1">Desglose de Acciones por Trimestre (Calculado desde Inicio de la Empresa)</h3>
+        </div>
+        <button onclick="closeTrimestralModal()" class="text-white/80 hover:text-white bg-white/10 hover:bg-white/20 p-2.5 rounded-full transition">
+          <i class="fa-solid fa-times text-lg"></i>
+        </button>
+      </div>
+
+      <!-- Filtro rápido de Trimestre -->
+      <div class="p-4 border-b border-slate-100 bg-slate-50 flex items-center justify-between shrink-0">
+        <span class="text-xs font-semibold text-slate-500">Seleccione el Trimestre a Visualizar:</span>
+        <div id="trimestre-buttons-container" class="flex space-x-2">
+          <!-- Inserción dinámica de botones de trimestre -->
+        </div>
+      </div>
+
+      <!-- Contenido / Tabla del Modal -->
+      <div class="p-5 overflow-y-auto flex-1 space-y-4">
+
+        <!-- KPI rápido del Trimestre Activo -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div class="bg-indigo-50 border border-indigo-100 rounded-xl p-3 flex justify-between items-center">
+            <div>
+              <span class="text-[10px] text-indigo-400 uppercase tracking-wider font-semibold block">Acciones en Trimestre</span>
+              <span id="trim-stat-acciones" class="text-xl font-bold text-indigo-700">0</span>
+            </div>
+            <i class="fa-solid fa-calendar-check text-xl text-indigo-300"></i>
+          </div>
+          <div class="bg-emerald-50 border border-emerald-100 rounded-xl p-3 flex justify-between items-center">
+            <div>
+              <span class="text-[10px] text-emerald-400 uppercase tracking-wider font-semibold block">Total Egresados</span>
+              <span id="trim-stat-egresados" class="text-xl font-bold text-emerald-700">0</span>
+            </div>
+            <i class="fa-solid fa-user-graduate text-xl text-emerald-300"></i>
+          </div>
+          <div class="bg-violet-50 border border-violet-100 rounded-xl p-3 flex justify-between items-center">
+            <div>
+              <span class="text-[10px] text-violet-400 uppercase tracking-wider font-semibold block">Horas Ejecutadas</span>
+              <span id="trim-stat-horas" class="text-xl font-bold text-violet-700">0</span>
+            </div>
+            <i class="fa-solid fa-clock text-xl text-violet-300"></i>
+          </div>
+        </div>
+
+        <!-- Tabla de Acciones del Trimestre -->
+        <div class="bg-white rounded-xl border border-slate-100 overflow-hidden">
+          <div class="overflow-x-auto">
+            <table class="w-full text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-50 border-b border-slate-100 text-[10px] font-bold text-slate-400 uppercase tracking-wider">
+                  <th class="py-3 px-4">Código</th>
+                  <th class="py-3 px-4">Acción Formativa</th>
+                  <th class="py-3 px-4">Inicio</th>
+                  <th class="py-3 px-4">Término</th>
+                  <th class="py-3 px-4 text-center">Egresados</th>
+                  <th class="py-3 px-4 text-center">Horas</th>
+                  <th class="py-3 px-4">Estado</th>
+                </tr>
+              </thead>
+              <tbody id="trimestre-table-body" class="divide-y divide-slate-50 text-xs">
+                <!-- Inserción dinámica por JS -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pie del Modal -->
+      <div class="bg-slate-50 p-4 border-t border-slate-100 flex justify-end shrink-0">
+        <button onclick="closeTrimestralModal()" class="px-5 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold rounded-xl text-xs transition">
+          Cerrar Panel
+        </button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ==================== PANTALLA DE CARGA (LOADING OVERLAY SPINNER) ==================== -->
+  <div id="loading-overlay" class="hidden fixed inset-0 bg-slate-900/40 backdrop-blur-xs z-50 flex flex-col items-center justify-center space-y-4">
+    <div class="bg-white px-6 py-5 rounded-2xl shadow-2xl flex items-center space-x-4 border border-slate-100">
+      <div class="flex space-x-1">
+        <div class="w-3 h-3 bg-[#002F87] rounded-full animate-bounce"></div>
+        <div class="w-3 h-3 bg-[#00D1FF] rounded-full animate-bounce [animation-delay:0.2s]"></div>
+        <div class="w-3 h-3 bg-[#002F87] rounded-full animate-bounce [animation-delay:0.4s]"></div>
+      </div>
+      <span class="text-sm font-bold text-slate-600 uppercase tracking-wider" id="loading-text">Cargando...</span>
+    </div>
+  </div>
+
+
+  <!-- ChartJS CDN para los Gráficos del Dashboard -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Lógica de Frontend -->
+  <?!= include('JavaScript'); ?>
+</body>
+</html>

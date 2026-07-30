@@ -1,0 +1,132 @@
+<style>
+  /* ==========================================================================
+     HOJA DE ESTILOS PERSONALIZADOS - INFOTEP "DASHBOARD ZONA FRANCA"
+     Colores Institucionales de INFOTEP + Tonos Modernos y Frescos
+     ========================================================================== */
+
+  :root {
+    --primary: #002F87;      /* Azul Resolución Institucional INFOTEP */
+    --primary-light: #0045c7;
+    --primary-dark: #001f5c;
+    --accent: #00D1FF;       /* Turquesa/Cian de INFOTEP para acentos frescos */
+    --secondary: #FFFFFF;
+    --success: #10B981;      /* Esmeralda */
+    --warning: #F59E0B;      /* Ámbar */
+    --info: #3B82F6;         /* Azul */
+    --danger: #EF4444;        /* Rojo */
+  }
+
+  /* Tipografía global y suavizado */
+  body {
+    font-family: 'Inter', sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Animaciones y Efectos Suaves */
+  @keyframes fadeIn {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+
+  .animate-fadeIn {
+    animation: fadeIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  .animate-spin-slow {
+    animation: spin 3s linear infinite;
+  }
+
+  @keyframes spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+  }
+
+  /* Estilos para el Sidebar y Botones de Navegación */
+  .nav-btn.active {
+    background-color: rgba(255, 255, 255, 0.15) !important;
+    color: #FFFFFF !important;
+    border-left: 4px solid var(--accent);
+    font-weight: 700;
+  }
+
+  /* Tarjetas KPI (Efectos Modernos "Card Hover" y Sombra Fina) */
+  .kpi-card {
+    transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .kpi-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 12px 24px -10px rgba(0, 47, 135, 0.08);
+  }
+
+  .kpi-icon {
+    transition: all 0.3s ease;
+  }
+
+  .kpi-card:hover .kpi-icon {
+    transform: scale(1.1) rotate(5deg);
+  }
+
+  /* Scrollbar Estilizado */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  ::-webkit-scrollbar-track {
+    background: #f1f5f9;
+  }
+
+  ::-webkit-scrollbar-thumb {
+    background: #cbd5e1;
+    border-radius: 4px;
+  }
+
+  ::-webkit-scrollbar-thumb:hover {
+    background: #94a3b8;
+  }
+
+  /* Modales Estilo Glassmorphism de fondo */
+  .backdrop-blur-xs {
+    backdrop-filter: blur(2px);
+  }
+
+  .backdrop-blur-sm {
+    backdrop-filter: blur(4px);
+  }
+
+  .backdrop-blur-md {
+    backdrop-filter: blur(12px);
+  }
+
+  /* Efectos en Tablas */
+  tr {
+    transition: background-color 0.15s ease;
+  }
+
+  tbody tr:hover {
+    background-color: #f8fafc;
+  }
+
+  /* Botones POS Modernos */
+  .btn-pos {
+    transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  }
+
+  .btn-pos:active {
+    transform: scale(0.97);
+  }
+
+  /* Tooltip para Charts o Elementos */
+  .tooltip {
+    pointer-events: none;
+    transition: opacity 0.15s ease;
+  }
+</style>
