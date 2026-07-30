@@ -1,0 +1,1707 @@
+<!DOCTYPE html>
+<html lang="es" class="h-full bg-slate-50">
+<head>
+  <meta charset="UTF-8">
+  <title>Portal Ejecución Zona Franca - INFOTEP</title>
+  <!-- Responsive Metatag -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <!-- Tailwind Config Custom Colors -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            infotep: {
+              blue: '#002F6C',   // Institutional Deep Blue
+              yellow: '#FFCC00', // Institutional Vibrant Yellow
+              blueLight: '#1e4b85',
+              blueDark: '#001a40'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Custom Scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 4px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+    .custom-gradient {
+      background: linear-gradient(135deg, #002F6C 0%, #1e4b85 100%);
+    }
+  </style>
+</head>
+<body class="h-full text-slate-800 flex flex-col font-sans overflow-x-hidden">
+
+  <!-- ==================== 1. LOGIN SCREEN ==================== -->
+  <div id="loginScreen" class="fixed inset-0 z-50 flex items-center justify-center bg-slate-100 px-4">
+    <div class="max-w-md w-full bg-white rounded-2xl shadow-xl overflow-hidden border border-slate-100 flex flex-col">
+      <!-- Institutional Blue Header -->
+      <div class="custom-gradient p-8 text-center text-white relative">
+        <div class="flex justify-center mb-4">
+          <!-- Logo Container -->
+          <div class="bg-white p-3 rounded-xl shadow-md inline-block">
+            <img src="https://drive.google.com/thumbnail?id=126PPYBLfeAqaP_gCIZAPS0KtgG8UNZPZ&sz=w300"
+                 alt="Logo INFOTEP"
+                 class="h-16 object-contain"
+                 onerror="this.src='https://upload.wikimedia.org/wikipedia/commons/8/8c/Logo_de_INFOTEP.png'">
+          </div>
+        </div>
+        <h2 class="text-2xl font-bold tracking-tight">Portal Zona Franca</h2>
+        <p class="text-xs text-slate-200 mt-1">Ingreso exclusivo para empresas coordinadoras</p>
+      </div>
+
+      <!-- Login Form Body -->
+      <div class="p-8 space-y-6">
+        <div>
+          <label for="loginUser" class="block text-sm font-medium text-slate-700 mb-1">RNC (Usuario)</label>
+          <div class="relative rounded-md shadow-sm">
+            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+              <i class="fa-solid fa-building"></i>
+            </div>
+            <input type="text" id="loginUser"
+                   class="block w-full pl-10 pr-3 py-2.5 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-infotep-blue focus:border-infotep-blue text-sm placeholder-slate-400"
+                   placeholder="Ej. 101010101">
+          </div>
+        </div>
+
+        <div>
+          <label for="loginPass" class="block text-sm font-medium text-slate-700 mb-1">Contraseña (Mismo RNC)</label>
+          <div class="relative rounded-md shadow-sm">
+            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+              <i class="fa-solid fa-lock"></i>
+            </div>
+            <input type="password" id="loginPass"
+                   class="block w-full pl-10 pr-3 py-2.5 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-infotep-blue focus:border-infotep-blue text-sm placeholder-slate-400"
+                   placeholder="Ingrese su RNC">
+          </div>
+        </div>
+
+        <!-- Feedback Messages -->
+        <div id="loginFeedback" class="hidden text-sm bg-red-50 text-red-600 p-3 rounded-lg flex items-start gap-2">
+          <i class="fa-solid fa-circle-exclamation mt-0.5"></i>
+          <span id="loginFeedbackText">Credenciales inválidas.</span>
+        </div>
+
+        <!-- Submit Button -->
+        <button id="loginBtn" onclick="handleLogin()"
+                class="w-full custom-gradient hover:bg-infotep-blueLight text-white font-semibold py-3 px-4 rounded-lg shadow-md hover:shadow-lg transition duration-200 flex items-center justify-center gap-2">
+          <span>Ingresar al Dashboard</span>
+          <i class="fa-solid fa-arrow-right"></i>
+        </button>
+      </div>
+
+      <!-- Footer/Version Info -->
+      <div class="px-8 py-4 bg-slate-50 border-t border-slate-100 text-center text-xs text-slate-400">
+        INFOTEP &copy; 2024. Todos los derechos reservados.
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ==================== MAIN WORKSPACE ==================== -->
+  <div id="mainWorkspace" class="hidden h-screen flex flex-col md:flex-row overflow-hidden bg-slate-100">
+
+    <!-- Left Navigation Sidebar -->
+    <aside class="w-full md:w-64 bg-infotep-blue flex flex-col text-slate-200 shadow-xl z-20 flex-shrink-0">
+      <!-- Sidebar Header -->
+      <div class="p-5 flex items-center gap-3 bg-infotep-blueDark border-b border-white/10">
+        <div class="bg-white p-1 rounded shadow-sm">
+          <img src="https://drive.google.com/thumbnail?id=126PPYBLfeAqaP_gCIZAPS0KtgG8UNZPZ&sz=w100"
+               alt="INFOTEP"
+               class="h-8 w-auto object-contain"
+               onerror="this.src='https://upload.wikimedia.org/wikipedia/commons/8/8c/Logo_de_INFOTEP.png'">
+        </div>
+        <div>
+          <h1 class="font-bold text-sm text-white tracking-wider">INFOTEP</h1>
+          <p class="text-[10px] text-infotep-yellow uppercase font-semibold">Zona Franca</p>
+        </div>
+        <!-- Mobile menu toggle -->
+        <button onclick="toggleMobileSidebar()" class="md:hidden ml-auto text-white p-1">
+          <i class="fa-solid fa-bars text-xl"></i>
+        </button>
+      </div>
+
+      <!-- Company Context Info -->
+      <div class="p-4 bg-infotep-blueLight/30 border-b border-white/5">
+        <div class="text-[10px] text-slate-300 uppercase tracking-wider font-semibold">Empresa Activa</div>
+        <div id="sidebarCompanyName" class="text-sm font-bold text-white truncate mt-0.5">...</div>
+        <div id="sidebarCompanyRnc" class="text-xs text-infotep-yellow mt-0.5">...</div>
+      </div>
+
+      <!-- Nav Links -->
+      <nav id="sidebarNav" class="flex-1 p-4 space-y-1.5 overflow-y-auto">
+        <button onclick="switchView('dashboard')" data-view="dashboard" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition duration-150 hover:bg-white/10 text-slate-300">
+          <i class="fa-solid fa-chart-line text-lg w-5"></i>
+          <span>Dashboard</span>
+        </button>
+        <button onclick="switchView('planificacion')" data-view="planificacion" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition duration-150 hover:bg-white/10 text-slate-300">
+          <i class="fa-solid fa-calendar-days text-lg w-5"></i>
+          <span>Planificación General</span>
+        </button>
+        <button onclick="switchView('estadisticas')" data-view="estadisticas" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition duration-150 hover:bg-white/10 text-slate-300">
+          <i class="fa-solid fa-chart-pie text-lg w-5"></i>
+          <span>Estadísticas Generales</span>
+        </button>
+        <button onclick="switchView('egresados')" data-view="egresados" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition duration-150 hover:bg-white/10 text-slate-300">
+          <i class="fa-solid fa-graduation-cap text-lg w-5"></i>
+          <span>Egresados</span>
+        </button>
+        <button onclick="switchView('descargar')" data-view="descargar" class="nav-btn w-full flex items-center gap-3 px-4 py-3 rounded-lg text-sm font-medium transition duration-150 hover:bg-white/10 text-slate-300">
+          <i class="fa-solid fa-cloud-arrow-down text-lg w-5"></i>
+          <span>Descargar Datos</span>
+        </button>
+      </nav>
+
+      <!-- Logout / User Section -->
+      <div class="p-4 border-t border-white/10 bg-infotep-blueDark">
+        <button onclick="handleLogout()" class="w-full flex items-center justify-center gap-2 bg-red-600 hover:bg-red-700 text-white font-medium py-2 px-3 rounded-lg text-xs transition duration-150 shadow-sm">
+          <i class="fa-solid fa-right-from-bracket"></i>
+          <span>Cerrar Sesión</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Center/Right Main Content Area -->
+    <main class="flex-1 flex flex-col overflow-hidden">
+      <!-- Main Content Header -->
+      <header class="bg-white border-b border-slate-200 h-16 flex items-center justify-between px-6 z-10 flex-shrink-0">
+        <div class="flex items-center gap-3">
+          <button onclick="toggleMobileSidebar()" class="md:hidden text-slate-600 hover:text-slate-900 focus:outline-none">
+            <i class="fa-solid fa-bars text-xl"></i>
+          </button>
+          <h2 id="viewTitle" class="text-lg font-bold text-slate-800">Dashboard</h2>
+        </div>
+        <div class="flex items-center gap-3">
+          <span class="text-xs bg-slate-100 text-slate-600 font-medium px-2.5 py-1 rounded-full border border-slate-200 flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+            En Línea
+          </span>
+          <div id="companyBadge" class="hidden md:flex items-center gap-2 bg-infotep-blue/5 text-infotep-blue font-bold text-xs px-3 py-1.5 rounded-lg border border-infotep-blue/10">
+            <i class="fa-solid fa-building"></i>
+            <span id="headerCompanyName">...</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- Dynamic Screen Content Container -->
+      <div class="flex-1 overflow-y-auto p-4 md:p-6 space-y-6">
+
+        <!-- ==================== VIEW 1: DASHBOARD ==================== -->
+        <section id="view-dashboard" class="space-y-6">
+
+          <!-- Modern POS Metrics Grid -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+
+            <!-- Metric 1: Acciones Coordinadas -->
+            <div class="bg-gradient-to-br from-blue-500 to-indigo-600 rounded-xl p-5 text-white shadow-md flex items-center justify-between relative overflow-hidden group hover:scale-[1.02] transition-transform duration-200">
+              <div class="z-10">
+                <span class="text-xs font-semibold text-blue-100 uppercase tracking-wider block">Acciones Coordinadas</span>
+                <span id="met-total-acciones" class="text-3xl font-extrabold block mt-1">0</span>
+                <span class="text-[11px] text-blue-200 block mt-2">Programas totales</span>
+              </div>
+              <div class="absolute -right-4 -bottom-4 text-white/10 text-8xl font-bold transition-transform duration-300 group-hover:scale-110">
+                <i class="fa-solid fa-list-check"></i>
+              </div>
+              <!-- Mini visual icon -->
+              <div class="p-3 bg-white/10 rounded-lg text-white">
+                <i class="fa-solid fa-folder-tree text-2xl"></i>
+              </div>
+            </div>
+
+            <!-- Metric 2: Cerrado -->
+            <div class="bg-gradient-to-br from-emerald-500 to-teal-600 rounded-xl p-5 text-white shadow-md flex items-center justify-between relative overflow-hidden group hover:scale-[1.02] transition-transform duration-200">
+              <div class="z-10">
+                <span class="text-xs font-semibold text-emerald-100 uppercase tracking-wider block">Estado "Cerrado"</span>
+                <span id="met-cerradas" class="text-3xl font-extrabold block mt-1">0</span>
+                <span class="text-[11px] text-emerald-200 block mt-2">Finalizados y aprobados</span>
+              </div>
+              <div class="absolute -right-4 -bottom-4 text-white/10 text-8xl font-bold transition-transform duration-300 group-hover:scale-110">
+                <i class="fa-solid fa-box-archive"></i>
+              </div>
+              <div class="p-3 bg-white/10 rounded-lg text-white">
+                <i class="fa-solid fa-circle-check text-2xl"></i>
+              </div>
+            </div>
+
+            <!-- Metric 3: Iniciado -->
+            <div class="bg-gradient-to-br from-amber-500 to-orange-600 rounded-xl p-5 text-white shadow-md flex items-center justify-between relative overflow-hidden group hover:scale-[1.02] transition-transform duration-200">
+              <div class="z-10">
+                <span class="text-xs font-semibold text-amber-100 uppercase tracking-wider block">Estado "Iniciado"</span>
+                <span id="met-iniciadas" class="text-3xl font-extrabold block mt-1">0</span>
+                <span class="text-[11px] text-amber-200 block mt-2">Acciones formativas activas</span>
+              </div>
+              <div class="absolute -right-4 -bottom-4 text-white/10 text-8xl font-bold transition-transform duration-300 group-hover:scale-110">
+                <i class="fa-solid fa-play"></i>
+              </div>
+              <div class="p-3 bg-white/10 rounded-lg text-white">
+                <i class="fa-solid fa-hourglass-start text-2xl"></i>
+              </div>
+            </div>
+
+            <!-- Metric 4: Seguimiento % -->
+            <div class="bg-gradient-to-br from-purple-500 to-pink-600 rounded-xl p-5 text-white shadow-md flex items-center justify-between relative overflow-hidden group hover:scale-[1.02] transition-transform duration-200">
+              <div class="z-10">
+                <span class="text-xs font-semibold text-purple-100 uppercase tracking-wider block">% Seguimiento</span>
+                <span id="met-pct-seguimiento" class="text-3xl font-extrabold block mt-1">0%</span>
+                <span class="text-[11px] text-purple-200 block mt-2">Cerradas vs todas codificadas</span>
+              </div>
+              <div class="absolute -right-4 -bottom-4 text-white/10 text-8xl font-bold transition-transform duration-300 group-hover:scale-110">
+                <i class="fa-solid fa-percent"></i>
+              </div>
+              <div class="p-3 bg-white/10 rounded-lg text-white">
+                <i class="fa-solid fa-chart-line text-2xl"></i>
+              </div>
+            </div>
+
+            <!-- Metric 5: Total Egresados -->
+            <div class="bg-gradient-to-br from-cyan-500 to-blue-600 rounded-xl p-5 text-white shadow-md flex items-center justify-between relative overflow-hidden group hover:scale-[1.02] transition-transform duration-200">
+              <div class="z-10">
+                <span class="text-xs font-semibold text-cyan-100 uppercase tracking-wider block">Total Egresados</span>
+                <span id="met-total-egresados" class="text-3xl font-extrabold block mt-1">0</span>
+                <span class="text-[11px] text-cyan-200 block mt-2">Participantes graduados</span>
+              </div>
+              <div class="absolute -right-4 -bottom-4 text-white/10 text-8xl font-bold transition-transform duration-300 group-hover:scale-110">
+                <i class="fa-solid fa-graduation-cap"></i>
+              </div>
+              <div class="p-3 bg-white/10 rounded-lg text-white">
+                <i class="fa-solid fa-user-graduate text-2xl"></i>
+              </div>
+            </div>
+
+            <!-- Metric 6: Horas Ejecutadas -->
+            <div class="bg-gradient-to-br from-rose-500 to-red-600 rounded-xl p-5 text-white shadow-md flex items-center justify-between relative overflow-hidden group hover:scale-[1.02] transition-transform duration-200">
+              <div class="z-10">
+                <span class="text-xs font-semibold text-rose-100 uppercase tracking-wider block">Horas Ejecutadas</span>
+                <span id="met-horas-ejecutadas" class="text-3xl font-extrabold block mt-1">0</span>
+                <span class="text-[11px] text-rose-200 block mt-2">Invertidas en capacitación</span>
+              </div>
+              <div class="absolute -right-4 -bottom-4 text-white/10 text-8xl font-bold transition-transform duration-300 group-hover:scale-110">
+                <i class="fa-solid fa-clock"></i>
+              </div>
+              <div class="p-3 bg-white/10 rounded-lg text-white">
+                <i class="fa-solid fa-hourglass-half text-2xl"></i>
+              </div>
+            </div>
+
+            <!-- Metric 7: Porcentaje de Ejecución -->
+            <div class="bg-gradient-to-br from-violet-500 to-purple-600 rounded-xl p-5 text-white shadow-md flex items-center justify-between relative overflow-hidden group hover:scale-[1.02] transition-transform duration-200">
+              <div class="z-10">
+                <span class="text-xs font-semibold text-violet-100 uppercase tracking-wider block">% Ejecución</span>
+                <span id="met-pct-ejecucion" class="text-3xl font-extrabold block mt-1">0%</span>
+                <span class="text-[11px] text-violet-200 block mt-2">DURACION vs HORAS EJEC.</span>
+              </div>
+              <div class="absolute -right-4 -bottom-4 text-white/10 text-8xl font-bold transition-transform duration-300 group-hover:scale-110">
+                <i class="fa-solid fa-chart-bar"></i>
+              </div>
+              <div class="p-3 bg-white/10 rounded-lg text-white">
+                <i class="fa-solid fa-gauge-high text-2xl"></i>
+              </div>
+            </div>
+
+            <!-- Metric 8: Ejecución por Trimestre -->
+            <div class="bg-gradient-to-br from-sky-500 to-indigo-700 rounded-xl p-5 text-white shadow-md flex flex-col justify-between relative overflow-hidden group hover:scale-[1.02] transition-transform duration-200 min-h-[140px]">
+              <div class="z-10">
+                <span class="text-xs font-semibold text-sky-100 uppercase tracking-wider block">% Ejecución por Trimestre</span>
+                <span id="met-pct-trimestre" class="text-2xl font-extrabold block mt-1">Calculando...</span>
+                <span class="text-[10px] text-sky-200 block mt-1">Desde primer FECHA INICIO</span>
+              </div>
+              <!-- Interactive Progress/Quarter Selection -->
+              <div class="z-10 mt-3 space-y-1.5">
+                <div class="flex items-center justify-between text-[10px] text-white">
+                  <span>Seleccionar Trimestre (Ver Detalle):</span>
+                </div>
+                <div id="quartersListContainer" class="flex flex-wrap gap-1">
+                  <!-- Generated dynamically -->
+                </div>
+              </div>
+              <div class="absolute -right-4 -top-4 text-white/5 text-8xl font-bold">
+                <i class="fa-solid fa-calendar-check"></i>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Interactive Quarter Drawer/Details Container -->
+          <div id="quarterDetailBox" class="hidden bg-white p-5 rounded-2xl shadow-sm border border-slate-200 space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div class="flex items-center gap-2">
+                <span class="w-2.5 h-2.5 rounded-full bg-infotep-blue animate-ping"></span>
+                <h3 class="font-bold text-slate-800 text-sm">Detalles de Planificación - <span id="selectedQuarterLabel" class="text-infotep-blue">Trimestre 1</span></h3>
+              </div>
+              <button onclick="closeQuarterDetails()" class="text-slate-400 hover:text-slate-600 transition">
+                <i class="fa-solid fa-circle-xmark text-lg"></i>
+              </button>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-100 text-slate-500 font-semibold uppercase">
+                    <th class="p-3">Código</th>
+                    <th class="p-3">Acción Formativa</th>
+                    <th class="p-3">Inicio</th>
+                    <th class="p-3">Término</th>
+                    <th class="p-3">Egresados</th>
+                    <th class="p-3">Horas Ejec.</th>
+                    <th class="p-3">Estado</th>
+                  </tr>
+                </thead>
+                <tbody id="quarterDetailsTableBody">
+                  <!-- Filled dynamically -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Chart.js Modern Visualization Row -->
+          <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Pie Chart: Estado de Acciones -->
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 flex flex-col items-center">
+              <div class="w-full border-b border-slate-100 pb-3 mb-4 flex items-center justify-between">
+                <h3 class="font-bold text-slate-800 text-sm">Estado de Acciones</h3>
+                <i class="fa-solid fa-chart-pie text-slate-400"></i>
+              </div>
+              <div class="relative w-full h-64 flex justify-center items-center">
+                <canvas id="chartPie"></canvas>
+              </div>
+            </div>
+
+            <!-- Bar Chart: Acciones y Horas Ejecutadas por Mes -->
+            <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 flex flex-col lg:col-span-2">
+              <div class="w-full border-b border-slate-100 pb-3 mb-4 flex items-center justify-between">
+                <h3 class="font-bold text-slate-800 text-sm">Ejecución Mensual (Acciones vs Horas)</h3>
+                <i class="fa-solid fa-chart-column text-slate-400"></i>
+              </div>
+              <div class="relative w-full h-64">
+                <canvas id="chartBar"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <!-- Trend Chart: Línea de Tendencia Mensual -->
+          <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100">
+            <div class="w-full border-b border-slate-100 pb-3 mb-4 flex items-center justify-between">
+              <h3 class="font-bold text-slate-800 text-sm">Tendencia de Capacitación Mensual (Horas Ejecutadas)</h3>
+              <i class="fa-solid fa-chart-line text-slate-400"></i>
+            </div>
+            <div class="relative w-full h-64">
+              <canvas id="chartTrend"></canvas>
+            </div>
+          </div>
+
+        </section>
+
+
+        <!-- ==================== VIEW 2: PLANIFICACIÓN GENERAL ==================== -->
+        <section id="view-planificacion" class="hidden space-y-6">
+
+          <!-- Filters Card -->
+          <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 space-y-4">
+            <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+              <i class="fa-solid fa-sliders text-infotep-blue"></i>
+              Rango de Fechas Planificación (Mes de Inicio)
+            </h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
+              <div>
+                <label for="plan-filter-from" class="block text-xs font-semibold text-slate-500 uppercase mb-1">Desde (Mes)</label>
+                <input type="month" id="plan-filter-from" onchange="applyPlanFilters()"
+                       class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-infotep-blue focus:outline-none">
+              </div>
+              <div>
+                <label for="plan-filter-to" class="block text-xs font-semibold text-slate-500 uppercase mb-1">Hasta (Mes)</label>
+                <input type="month" id="plan-filter-to" onchange="applyPlanFilters()"
+                       class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-infotep-blue focus:outline-none">
+              </div>
+              <div class="flex items-end">
+                <button onclick="resetPlanFilters()" class="w-full px-4 py-2 border border-slate-200 hover:bg-slate-50 text-slate-600 rounded-lg text-sm font-medium transition flex items-center justify-center gap-1.5">
+                  <i class="fa-solid fa-rotate-left"></i>
+                  Restaurar Filtros
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Highlight KPIs with interactive design -->
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+
+            <!-- KPI 1: Cerrado -->
+            <div class="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex items-center justify-between relative overflow-hidden group hover:shadow">
+              <div>
+                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider block">Acciones "Cerradas"</span>
+                <span id="plan-kpi-cerradas" class="text-3xl font-extrabold text-slate-800 block mt-1">0</span>
+                <span class="text-[11px] text-slate-500 block mt-2">Cumplidas exitosamente</span>
+              </div>
+              <div class="p-3.5 bg-emerald-50 text-emerald-600 rounded-2xl">
+                <i class="fa-solid fa-circle-check text-3xl"></i>
+              </div>
+            </div>
+
+            <!-- KPI 2: Total Egresados -->
+            <div class="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex items-center justify-between relative overflow-hidden group hover:shadow">
+              <div>
+                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider block">Total Egresados</span>
+                <span id="plan-kpi-egresados" class="text-3xl font-extrabold text-slate-800 block mt-1">0</span>
+                <span class="text-[11px] text-slate-500 block mt-2">Alumnos egresados totales</span>
+              </div>
+              <div class="p-3.5 bg-cyan-50 text-cyan-600 rounded-2xl">
+                <i class="fa-solid fa-user-graduate text-3xl"></i>
+              </div>
+            </div>
+
+            <!-- KPI 3: Horas Ejecutadas -->
+            <div class="bg-white rounded-2xl p-5 border border-slate-100 shadow-sm flex items-center justify-between relative overflow-hidden group hover:shadow">
+              <div>
+                <span class="text-xs font-semibold text-slate-400 uppercase tracking-wider block">Horas Ejecutadas</span>
+                <span id="plan-kpi-horas" class="text-3xl font-extrabold text-slate-800 block mt-1">0</span>
+                <span class="text-[11px] text-slate-500 block mt-2">Total de horas implementadas</span>
+              </div>
+              <div class="p-3.5 bg-indigo-50 text-indigo-600 rounded-2xl">
+                <i class="fa-solid fa-clock text-3xl"></i>
+              </div>
+            </div>
+
+          </div>
+
+          <!-- Dynamic Planning Actions Table -->
+          <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+            <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-slate-50">
+              <div>
+                <h3 class="font-bold text-slate-800 text-sm">Lista de Acciones en el Periodo</h3>
+                <p class="text-xs text-slate-500 mt-0.5">Acciones formativas programadas o iniciadas dentro del mes seleccionado</p>
+              </div>
+              <span id="planTableCount" class="text-xs bg-slate-200 text-slate-700 px-2.5 py-1 rounded-full font-medium">0 acciones</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-100 text-slate-500 font-semibold uppercase">
+                    <th class="p-4">Código</th>
+                    <th class="p-4">Planificación</th>
+                    <th class="p-4">Acción Formativa</th>
+                    <th class="p-4">Fecha Inicio</th>
+                    <th class="p-4">Fecha Término</th>
+                    <th class="p-4">Egresados</th>
+                    <th class="p-4">Horas Ejecutadas</th>
+                    <th class="p-4">Asesor</th>
+                    <th class="p-4">Estado</th>
+                  </tr>
+                </thead>
+                <tbody id="planTableBody">
+                  <!-- Generated dynamically -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+        </section>
+
+
+        <!-- ==================== VIEW 3: ESTADÍSTICAS GENERALES ==================== -->
+        <section id="view-estadisticas" class="hidden space-y-6">
+
+          <!-- Search & Advanced Filter Card -->
+          <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-100 space-y-4">
+            <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+              <i class="fa-solid fa-magnifying-glass text-infotep-blue"></i>
+              Búsqueda Avanzada y Filtros
+            </h3>
+            <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+              <div>
+                <label for="est-filter-search" class="block text-xs font-semibold text-slate-500 uppercase mb-1">Buscar por Código</label>
+                <div class="relative rounded-md shadow-sm">
+                  <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                    <i class="fa-solid fa-hashtag text-xs"></i>
+                  </div>
+                  <input type="text" id="est-filter-search" oninput="applyEstFilters()"
+                         class="w-full pl-8 pr-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-infotep-blue focus:outline-none placeholder-slate-400"
+                         placeholder="Ej. DE-01">
+                </div>
+              </div>
+              <div>
+                <label for="est-filter-estado" class="block text-xs font-semibold text-slate-500 uppercase mb-1">Estado</label>
+                <select id="est-filter-estado" onchange="applyEstFilters()"
+                        class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-infotep-blue focus:outline-none bg-white">
+                  <option value="ALL">Todos los Estados</option>
+                  <option value="CERRADO">Cerrado</option>
+                  <option value="INICIADO">Iniciado</option>
+                </select>
+              </div>
+              <div>
+                <label for="est-filter-from" class="block text-xs font-semibold text-slate-500 uppercase mb-1">Desde (Mes)</label>
+                <input type="month" id="est-filter-from" onchange="applyEstFilters()"
+                       class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-infotep-blue focus:outline-none">
+              </div>
+              <div>
+                <label for="est-filter-to" class="block text-xs font-semibold text-slate-500 uppercase mb-1">Hasta (Mes)</label>
+                <input type="month" id="est-filter-to" onchange="applyEstFilters()"
+                       class="w-full px-3 py-2 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-infotep-blue focus:outline-none">
+              </div>
+            </div>
+            <div class="flex justify-end pt-2">
+              <button onclick="resetEstFilters()" class="px-4 py-2 border border-slate-200 hover:bg-slate-50 text-slate-600 rounded-lg text-sm font-medium transition flex items-center gap-1.5">
+                <i class="fa-solid fa-rotate-left"></i>
+                Limpiar Filtros
+              </button>
+            </div>
+          </div>
+
+          <!-- Main Interactive Table -->
+          <div class="bg-white rounded-2xl border border-slate-100 shadow-sm overflow-hidden">
+            <div class="p-5 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 bg-slate-50">
+              <div>
+                <h3 class="font-bold text-slate-800 text-sm">Estadísticas por Acción Formativa</h3>
+                <p class="text-xs text-slate-500 mt-0.5">Haga clic en cualquier fila para inspeccionar los detalles ampliados del registro</p>
+              </div>
+              <span id="estTableCount" class="text-xs bg-slate-200 text-slate-700 px-2.5 py-1 rounded-full font-medium">0 registros</span>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left text-xs border-collapse">
+                <thead>
+                  <tr class="bg-slate-50 border-b border-slate-100 text-slate-500 font-semibold uppercase">
+                    <th class="p-4">Código</th>
+                    <th class="p-4">Acción Formativa</th>
+                    <th class="p-4">Fecha Inicio</th>
+                    <th class="p-4">Fecha Término</th>
+                    <th class="p-4">Egresados</th>
+                    <th class="p-4">Horas Ejecutadas</th>
+                    <th class="p-4">Estado</th>
+                  </tr>
+                </thead>
+                <tbody id="estTableBody" class="divide-y divide-slate-100">
+                  <!-- Generated dynamically -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- DETAIL MODAL DIALOG -->
+          <div id="detailModal" class="fixed inset-0 bg-slate-900/60 z-50 flex items-center justify-center p-4 hidden">
+            <div class="bg-white rounded-2xl w-full max-w-2xl overflow-hidden shadow-2xl border border-slate-100 flex flex-col">
+              <!-- Modal Header -->
+              <div class="custom-gradient p-5 text-white flex items-center justify-between">
+                <div class="flex items-center gap-2">
+                  <i class="fa-solid fa-magnifying-glass-chart text-lg text-infotep-yellow"></i>
+                  <h4 class="font-bold text-sm tracking-wide">Ficha Detallada de Acción Formativa</h4>
+                </div>
+                <button onclick="closeDetailModal()" class="text-slate-300 hover:text-white transition">
+                  <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+              </div>
+              <!-- Modal Body -->
+              <div id="modalBody" class="p-6 overflow-y-auto space-y-4 text-xs">
+                <!-- Generated dynamically with full key-value representation -->
+              </div>
+              <!-- Modal Footer -->
+              <div class="p-4 bg-slate-50 border-t border-slate-100 flex justify-end">
+                <button onclick="closeDetailModal()" class="px-5 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold rounded-lg transition">
+                  Cerrar Ficha
+                </button>
+              </div>
+            </div>
+          </div>
+
+        </section>
+
+
+        <!-- ==================== VIEW 4: EGRESADOS ==================== -->
+        <section id="view-egresados" class="hidden space-y-6">
+
+          <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 space-y-5">
+            <div>
+              <h3 class="font-bold text-slate-800 text-sm flex items-center gap-2">
+                <i class="fa-solid fa-graduation-cap text-infotep-blue"></i>
+                Búsqueda Rápida de Egresados por Código
+              </h3>
+              <p class="text-xs text-slate-500 mt-1">Ingrese el código exacto de la Acción Formativa para listar todos los egresados correspondientes.</p>
+            </div>
+
+            <!-- Live Search Bar -->
+            <div class="flex flex-col sm:flex-row gap-3">
+              <div class="relative flex-1 rounded-md shadow-sm">
+                <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none text-slate-400">
+                  <i class="fa-solid fa-barcode text-sm"></i>
+                </div>
+                <input type="text" id="egresadoSearchQuery"
+                       class="w-full pl-10 pr-3 py-2.5 border border-slate-200 rounded-lg text-sm focus:ring-2 focus:ring-infotep-blue focus:outline-none placeholder-slate-400 font-mono uppercase"
+                       placeholder="Ej. DE-01-2024">
+              </div>
+              <button onclick="performEgresadoSearch()"
+                      class="custom-gradient hover:bg-infotep-blueLight text-white font-semibold px-6 py-2.5 rounded-lg text-sm shadow-md flex items-center justify-center gap-1.5 transition">
+                <i class="fa-solid fa-magnifying-glass"></i>
+                <span>Buscar Egresados</span>
+              </button>
+            </div>
+
+            <!-- Loader -->
+            <div id="egresadosLoader" class="hidden py-8 flex flex-col items-center justify-center gap-2">
+              <i class="fa-solid fa-circle-notch animate-spin text-3xl text-infotep-blue"></i>
+              <p class="text-xs text-slate-500">Consultando la hoja de egresados...</p>
+            </div>
+
+            <!-- Search Results -->
+            <div id="egresadosResultsContainer" class="hidden space-y-4">
+              <div class="flex items-center justify-between border-b border-slate-100 pb-2">
+                <h4 class="font-bold text-xs text-slate-700">Resultados de la consulta:</h4>
+                <span id="egresadosResultCount" class="text-xs font-bold bg-infotep-blue/10 text-infotep-blue px-2.5 py-1 rounded-full">0 egresados</span>
+              </div>
+
+              <!-- Desktop table -->
+              <div class="overflow-x-auto rounded-xl border border-slate-100">
+                <table class="w-full text-left text-xs border-collapse">
+                  <thead>
+                    <tr class="bg-slate-50 border-b border-slate-100 text-slate-500 font-semibold uppercase">
+                      <th class="p-3">ID Egresado</th>
+                      <th class="p-3">Nombre Completo</th>
+                      <th class="p-3">Calificación / Nota</th>
+                    </tr>
+                  </thead>
+                  <tbody id="egresadosResultsTableBody" class="divide-y divide-slate-100">
+                    <!-- Generated dynamic rows -->
+                  </tbody>
+                </table>
+              </div>
+            </div>
+
+            <!-- Empty State / No results -->
+            <div id="egresadosEmptyState" class="border border-dashed border-slate-200 rounded-2xl p-8 text-center space-y-2">
+              <div class="inline-flex p-4 bg-slate-50 rounded-full text-slate-400 text-3xl mb-1">
+                <i class="fa-solid fa-users-slash"></i>
+              </div>
+              <h4 class="text-sm font-bold text-slate-700">No se ha realizado ninguna búsqueda</h4>
+              <p class="text-xs text-slate-400 max-w-sm mx-auto">Ingrese un código de acción formativa y presione buscar para ver el listado de alumnos egresados.</p>
+            </div>
+
+          </div>
+
+        </section>
+
+
+        <!-- ==================== VIEW 5: DESCARGAR DATOS ==================== -->
+        <section id="view-descargar" class="hidden space-y-6">
+
+          <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 space-y-5 max-w-xl mx-auto">
+            <div class="text-center space-y-2">
+              <div class="inline-flex p-4 bg-emerald-50 text-emerald-600 rounded-full text-4xl mb-2">
+                <i class="fa-solid fa-file-excel"></i>
+              </div>
+              <h3 class="font-bold text-slate-800 text-base">Exportador Certificado a Excel</h3>
+              <p class="text-xs text-slate-500 max-w-md mx-auto">Obtenga una copia limpia y estandarizada en formato de hoja de cálculo con todos los campos regulados de su empresa activa.</p>
+            </div>
+
+            <!-- Fields included alert -->
+            <div class="bg-slate-50 rounded-xl p-4 border border-slate-100 space-y-2.5">
+              <span class="text-xs font-bold text-slate-600 block uppercase tracking-wider">Campos incluidos en la exportación:</span>
+              <div class="grid grid-cols-2 gap-2 text-xs text-slate-500">
+                <div class="flex items-center gap-1.5"><i class="fa-solid fa-circle text-[6px] text-emerald-500"></i> Código</div>
+                <div class="flex items-center gap-1.5"><i class="fa-solid fa-circle text-[6px] text-emerald-500"></i> Acción Formativa</div>
+                <div class="flex items-center gap-1.5"><i class="fa-solid fa-circle text-[6px] text-emerald-500"></i> Fecha Inicio</div>
+                <div class="flex items-center gap-1.5"><i class="fa-solid fa-circle text-[6px] text-emerald-500"></i> Fecha Término</div>
+                <div class="flex items-center gap-1.5"><i class="fa-solid fa-circle text-[6px] text-emerald-500"></i> Total Participantes</div>
+                <div class="flex items-center gap-1.5"><i class="fa-solid fa-circle text-[6px] text-emerald-500"></i> Total Egresados</div>
+                <div class="flex items-center gap-1.5"><i class="fa-solid fa-circle text-[6px] text-emerald-500"></i> Duración</div>
+                <div class="flex items-center gap-1.5"><i class="fa-solid fa-circle text-[6px] text-emerald-500"></i> Horas Ejecutadas</div>
+                <div class="flex items-center gap-1.5"><i class="fa-solid fa-circle text-[6px] text-emerald-500"></i> Estado</div>
+              </div>
+            </div>
+
+            <button onclick="downloadAsExcel()"
+                    class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-3 px-4 rounded-xl shadow-md hover:shadow-lg transition duration-150 flex items-center justify-center gap-2">
+              <i class="fa-solid fa-download"></i>
+              <span>Descargar Documento Excel (.xls)</span>
+            </button>
+          </div>
+
+        </section>
+
+      </div>
+    </main>
+
+  </div>
+
+  <!-- Loading overlay for GAS calls -->
+  <div id="globalLoader" class="hidden fixed inset-0 z-50 bg-slate-900/40 flex flex-col items-center justify-center gap-3">
+    <div class="bg-white p-5 rounded-2xl shadow-xl flex flex-col items-center gap-2.5 border border-slate-100 max-w-xs w-full text-center">
+      <i class="fa-solid fa-circle-notch animate-spin text-4xl text-infotep-blue"></i>
+      <h4 class="font-bold text-sm text-slate-800">Sincronizando</h4>
+      <p class="text-xs text-slate-400">Por favor, espere un momento...</p>
+    </div>
+  </div>
+
+
+  <!-- ==================== FRONTEND CONTROLLER JAVASCRIPT ==================== -->
+  <script>
+    // Global Application State
+    let state = {
+      userRnc: '',
+      companyName: '',
+      rawRecords: [],
+      filteredRecords: [], // used in view subcomponents
+      charts: {
+        pie: null,
+        bar: null,
+        trend: null
+      },
+      currentQuarterId: null
+    };
+
+    /**
+     * View switcher handler
+     */
+    function switchView(viewId) {
+      // 1. Hide all view panels
+      ['dashboard', 'planificacion', 'estadisticas', 'egresados', 'descargar'].forEach(id => {
+        document.getElementById('view-' + id).classList.add('hidden');
+      });
+      // 2. Unhide targeted view panel
+      document.getElementById('view-' + viewId).classList.remove('hidden');
+
+      // 3. Highlight left navigation list buttons
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        if (btn.getAttribute('data-view') === viewId) {
+          btn.classList.add('bg-white/15', 'text-white', 'border-l-4', 'border-infotep-yellow');
+          btn.classList.remove('text-slate-300');
+        } else {
+          btn.classList.remove('bg-white/15', 'text-white', 'border-l-4', 'border-infotep-yellow');
+          btn.classList.add('text-slate-300');
+        }
+      });
+
+      // 4. Update Header view title label
+      const titles = {
+        'dashboard': 'Dashboard de Rendimiento',
+        'planificacion': 'Planificación General de Acciones',
+        'estadisticas': 'Estadísticas e Historial',
+        'egresados': 'Búsqueda e Inspección de Egresados',
+        'descargar': 'Exportar y Descargar Datos'
+      };
+      document.getElementById('viewTitle').innerText = titles[viewId] || 'Dashboard';
+
+      // 5. Hide mobile sidebar when navigated
+      if (window.innerWidth < 768) {
+        document.querySelector('aside').classList.add('hidden');
+      }
+
+      // 6. Sub-controller updates trigger
+      if (viewId === 'dashboard') {
+        renderDashboardView();
+      } else if (viewId === 'planificacion') {
+        applyPlanFilters();
+      } else if (viewId === 'estadisticas') {
+        applyEstFilters();
+      }
+    }
+
+    /**
+     * Mobile Sidebar toggler
+     */
+    function toggleMobileSidebar() {
+      const aside = document.querySelector('aside');
+      if (aside.classList.contains('hidden')) {
+        aside.classList.remove('hidden');
+      } else {
+        aside.classList.add('hidden');
+      }
+    }
+
+    // Responsive window adjustments
+    window.addEventListener('resize', () => {
+      const aside = document.querySelector('aside');
+      if (window.innerWidth >= 768) {
+        aside.classList.remove('hidden');
+      } else {
+        aside.classList.add('hidden');
+      }
+    });
+
+
+    /**
+     * LOGIN CONTROLLER
+     */
+    function handleLogin() {
+      const user = document.getElementById('loginUser').value.trim();
+      const pass = document.getElementById('loginPass').value.trim();
+      const feedback = document.getElementById('loginFeedback');
+      const feedbackText = document.getElementById('loginFeedbackText');
+
+      if (!user || !pass) {
+        feedbackText.innerText = 'Por favor complete ambos campos.';
+        feedback.classList.remove('hidden');
+        return;
+      }
+
+      if (user !== pass) {
+        feedbackText.innerText = 'El usuario y la contraseña deben ser iguales (RNC de la empresa).';
+        feedback.classList.remove('hidden');
+        return;
+      }
+
+      // Show spinner
+      showLoader(true);
+      feedback.classList.add('hidden');
+
+      // Call Google Apps Script backend validateLogin
+      if (typeof google !== 'undefined' && google.script && google.script.run) {
+        google.script.run
+          .withSuccessHandler(function(response) {
+            showLoader(false);
+            if (response && response.success) {
+              state.userRnc = response.rnc;
+              state.companyName = response.empresa;
+
+              // Transition screens
+              document.getElementById('loginScreen').classList.add('hidden');
+              document.getElementById('mainWorkspace').classList.remove('hidden');
+
+              // Load active database info
+              loadCompanyData();
+            } else {
+              feedbackText.innerText = response ? response.message : 'Error de validación.';
+              feedback.classList.remove('hidden');
+            }
+          })
+          .withFailureHandler(function(err) {
+            showLoader(false);
+            feedbackText.innerText = 'Error al conectar con el servidor: ' + err.toString();
+            feedback.classList.remove('hidden');
+          })
+          .validateLogin(user);
+      } else {
+        // Fallback mockup testing for standalone HTML testing
+        setTimeout(() => {
+          showLoader(false);
+          // Let's allow entry if locally run
+          state.userRnc = user;
+          state.companyName = "Mock Compañía S.A.";
+          document.getElementById('loginScreen').classList.add('hidden');
+          document.getElementById('mainWorkspace').classList.remove('hidden');
+          loadCompanyData();
+        }, 800);
+      }
+    }
+
+    /**
+     * LOGOUT CONTROLLER
+     */
+    function handleLogout() {
+      state.userRnc = '';
+      state.companyName = '';
+      state.rawRecords = [];
+      state.filteredRecords = [];
+
+      document.getElementById('loginUser').value = '';
+      document.getElementById('loginPass').value = '';
+      document.getElementById('loginFeedback').classList.add('hidden');
+
+      document.getElementById('mainWorkspace').classList.add('hidden');
+      document.getElementById('loginScreen').classList.remove('hidden');
+    }
+
+
+    /**
+     * DATA SYNCHRONIZATION LOADER
+     */
+    function loadCompanyData() {
+      showLoader(true);
+      document.getElementById('sidebarCompanyName').innerText = state.companyName;
+      document.getElementById('sidebarCompanyRnc').innerText = "RNC: " + state.userRnc;
+      document.getElementById('headerCompanyName').innerText = state.companyName;
+      document.getElementById('companyBadge').classList.remove('hidden');
+
+      if (typeof google !== 'undefined' && google.script && google.script.run) {
+        google.script.run
+          .withSuccessHandler(function(data) {
+            showLoader(false);
+            state.rawRecords = data || [];
+            switchView('dashboard');
+          })
+          .withFailureHandler(function(err) {
+            showLoader(false);
+            alert("No se pudieron cargar los datos de la empresa: " + err.toString());
+            switchView('dashboard');
+          })
+          .getCompanyData(state.userRnc);
+      } else {
+        generateMockData();
+        showLoader(false);
+        switchView('dashboard');
+      }
+    }
+
+
+    /**
+     * GENERATE MOCK DATA (Only for standalone local testing fallback)
+     */
+    function generateMockData() {
+      state.rawRecords = [
+        {
+          "CODIGO": "DE-01-2024",
+          "ID_PLANIFICACION": "1001",
+          "ACCION FORMATIVA": "MANUFACTURA ESBELTA (LEAN)",
+          "FECHA INICIO": "2024-01-15",
+          "FECHA TERMINO": "2024-02-20",
+          "TOTAL PARTICIPANTES": 25,
+          "TOTAL EGRESADOS": 22,
+          "DURACION": 40,
+          "HORAS EJECUTADAS": 40,
+          "DEPARTAMENTO": "ZONA FRANCA",
+          "ASESOR": "JUAN PEREZ",
+          "RNC": state.userRnc,
+          "EMPRESA": state.companyName,
+          "LOCAL IMPARTE": "PLANTA A",
+          "ESTADO": "Cerrado",
+          "FECHA ASESOR ENVIA": "2024-02-25",
+          "FECHA REGISTRO RECIBE": "2024-02-28",
+          "COMENTARIO": "Exitoso",
+          "MODALIDAD": "Presencial",
+          "SALIDA": "Certificación"
+        },
+        {
+          "CODIGO": "DE-02-2024",
+          "ID_PLANIFICACION": "1002",
+          "ACCION FORMATIVA": "CONTROL DE CALIDAD INICIAL",
+          "FECHA INICIO": "2024-02-01",
+          "FECHA TERMINO": "2024-03-15",
+          "TOTAL PARTICIPANTES": 20,
+          "TOTAL EGRESADOS": 18,
+          "DURACION": 60,
+          "HORAS EJECUTADAS": 60,
+          "DEPARTAMENTO": "ZONA FRANCA",
+          "ASESOR": "MARIA GOMEZ",
+          "RNC": state.userRnc,
+          "EMPRESA": state.companyName,
+          "LOCAL IMPARTE": "AULA B",
+          "ESTADO": "Cerrado",
+          "FECHA ASESOR ENVIA": "2024-03-20",
+          "FECHA REGISTRO RECIBE": "2024-03-25",
+          "COMENTARIO": "Completado a tiempo",
+          "MODALIDAD": "Presencial",
+          "SALIDA": "Certificación"
+        },
+        {
+          "CODIGO": "DE-03-2024",
+          "ID_PLANIFICACION": "1003",
+          "ACCION FORMATIVA": "TRABAJO EN EQUIPO EFICAZ",
+          "FECHA INICIO": "2024-04-10",
+          "FECHA TERMINO": "2024-05-12",
+          "TOTAL PARTICIPANTES": 30,
+          "TOTAL EGRESADOS": 28,
+          "DURACION": 30,
+          "HORAS EJECUTADAS": 30,
+          "DEPARTAMENTO": "RECURSOS HUMANOS",
+          "ASESOR": "JUAN PEREZ",
+          "RNC": state.userRnc,
+          "EMPRESA": state.companyName,
+          "LOCAL IMPARTE": "PLANTA A",
+          "ESTADO": "Cerrado",
+          "FECHA ASESOR ENVIA": "2024-05-15",
+          "FECHA REGISTRO RECIBE": "2024-05-20",
+          "COMENTARIO": "Excelente participación",
+          "MODALIDAD": "Virtual",
+          "SALIDA": "Diploma"
+        },
+        {
+          "CODIGO": "DE-04-2024",
+          "ID_PLANIFICACION": "1004",
+          "ACCION FORMATIVA": "LOGISTICA Y CADENA DE SUMINISTRO",
+          "FECHA INICIO": "2024-07-05",
+          "FECHA TERMINO": "2024-08-15",
+          "TOTAL PARTICIPANTES": 15,
+          "TOTAL EGRESADOS": 0,
+          "DURACION": 50,
+          "HORAS EJECUTADAS": 25,
+          "DEPARTAMENTO": "OPERACIONES",
+          "ASESOR": "ANA SOTO",
+          "RNC": state.userRnc,
+          "EMPRESA": state.companyName,
+          "LOCAL IMPARTE": "ONLINE",
+          "ESTADO": "Iniciado",
+          "FECHA ASESOR ENVIA": "",
+          "FECHA REGISTRO RECIBE": "",
+          "COMENTARIO": "En proceso",
+          "MODALIDAD": "Híbrido",
+          "SALIDA": "Certificación"
+        }
+      ];
+    }
+
+
+    /**
+     * VIEW SUB-CONTROLLER: 1. DASHBOARD
+     */
+    function renderDashboardView() {
+      const records = state.rawRecords;
+
+      // Calculate Metrics
+      const totalAcciones = records.length;
+      const cerradas = records.filter(r => (r["ESTADO"] || "").toString().toLowerCase().trim() === "cerrado").length;
+      const iniciadas = records.filter(r => (r["ESTADO"] || "").toString().toLowerCase().trim() === "iniciado").length;
+
+      // Follow-up % (cerradas / todas codificadas)
+      const pctSeguimiento = totalAcciones > 0 ? Math.round((cerradas / totalAcciones) * 100) : 0;
+
+      // Total egresados (Sum TOTAL EGRESADOS)
+      let totalEgresados = 0;
+      records.forEach(r => {
+        const val = parseInt(r["TOTAL EGRESADOS"]);
+        if (!isNaN(val)) totalEgresados += val;
+      });
+
+      // Total horas ejecutadas
+      let totalHorasEjecutadas = 0;
+      let totalDuracion = 0;
+      records.forEach(r => {
+        const exec = parseFloat(r["HORAS EJECUTADAS"]);
+        if (!isNaN(exec)) totalHorasEjecutadas += exec;
+        const dur = parseFloat(r["DURACION"]);
+        if (!isNaN(dur)) totalDuracion += dur;
+      });
+
+      // Execution % (Duracion vs Horas Ejecutadas)
+      const pctEjecucion = totalDuracion > 0 ? Math.round((totalHorasEjecutadas / totalDuracion) * 100) : 0;
+
+      // Update DOM Indicators
+      document.getElementById('met-total-acciones').innerText = totalAcciones;
+      document.getElementById('met-cerradas').innerText = cerradas;
+      document.getElementById('met-iniciadas').innerText = iniciadas;
+      document.getElementById('met-pct-seguimiento').innerText = pctSeguimiento + '%';
+      document.getElementById('met-total-egresados').innerText = totalEgresados;
+      document.getElementById('met-horas-ejecutadas').innerText = totalHorasEjecutadas;
+      document.getElementById('met-pct-ejecucion').innerText = pctEjecucion + '%';
+
+      // Trimestres calculation starting dynamically from earliest FECHA INICIO
+      let earliestDate = null;
+      records.forEach(r => {
+        if (r["FECHA INICIO"]) {
+          const d = new Date(r["FECHA INICIO"]);
+          if (!isNaN(d.getTime())) {
+            if (!earliestDate || d < earliestDate) {
+              earliestDate = d;
+            }
+          }
+        }
+      });
+
+      // Quarters mapping
+      const quartersList = document.getElementById('quartersListContainer');
+      quartersList.innerHTML = '';
+
+      if (!earliestDate) {
+        document.getElementById('met-pct-trimestre').innerText = '0%';
+        quartersList.innerHTML = '<span class="text-xs text-slate-300">No hay fechas de inicio</span>';
+      } else {
+        // We will divide courses into quarters based on start date.
+        // We calculate quarterly progress relative to the absolute earliest startDate.
+        // Let's build quarters dynamically (e.g. Q1, Q2, Q3, Q4 of the start year)
+        const baseYear = earliestDate.getFullYear();
+
+        const quartersDef = [
+          { name: 'T1', label: `T1 - Ene-Mar`, start: `${baseYear}-01-01`, end: `${baseYear}-03-31` },
+          { name: 'T2', label: `T2 - Abr-Jun`, start: `${baseYear}-04-01`, end: `${baseYear}-06-30` },
+          { name: 'T3', label: `T3 - Jul-Sep`, start: `${baseYear}-07-01`, end: `${baseYear}-09-30` },
+          { name: 'T4', label: `T4 - Oct-Dic`, start: `${baseYear}-10-01`, end: `${baseYear}-12-31` }
+        ];
+
+        // Let's add quarters of the next year if exists
+        let maxYear = baseYear;
+        records.forEach(r => {
+          if (r["FECHA INICIO"]) {
+            const d = new Date(r["FECHA INICIO"]);
+            if (!isNaN(d.getTime()) && d.getFullYear() > maxYear) {
+              maxYear = d.getFullYear();
+            }
+          }
+        });
+
+        for (let y = baseYear + 1; y <= maxYear; y++) {
+          quartersDef.push(
+            { name: 'T1-' + y, label: `T1 ${y}`, start: `${y}-01-01`, end: `${y}-03-31` },
+            { name: 'T2-' + y, label: `T2 ${y}`, start: `${y}-04-01`, end: `${y}-06-30` },
+            { name: 'T3-' + y, label: `T3 ${y}`, start: `${y}-07-01`, end: `${y}-09-30` },
+            { name: 'T4-' + y, label: `T4 ${y}`, start: `${y}-10-01`, end: `${y}-12-31` }
+          );
+        }
+
+        // Calculate and render quarters interactive selection buttons
+        let firstActiveQuarterPct = 0;
+        let activeQuarterSet = false;
+
+        quartersDef.forEach(q => {
+          const qRecords = records.filter(r => {
+            if (!r["FECHA INICIO"]) return false;
+            return r["FECHA INICIO"] >= q.start && r["FECHA INICIO"] <= q.end;
+          });
+
+          if (qRecords.length > 0) {
+            // Calculate % execution for this specific quarter (DURACION vs HORAS_EJECUTADAS)
+            let qDur = 0, qHor = 0;
+            qRecords.forEach(r => {
+              const d = parseFloat(r["DURACION"]);
+              const h = parseFloat(r["HORAS EJECUTADAS"]);
+              if (!isNaN(d)) qDur += d;
+              if (!isNaN(h)) qHor += h;
+            });
+            const qPct = qDur > 0 ? Math.round((qHor / qDur) * 100) : 0;
+
+            if (!activeQuarterSet) {
+              firstActiveQuarterPct = qPct;
+              activeQuarterSet = true;
+            }
+
+            // Create POS Badge/Button
+            const btn = document.createElement('button');
+            btn.onclick = () => selectQuarter(q.name, q.label, qRecords);
+            btn.className = "text-[10px] bg-white/20 hover:bg-white/35 text-white font-bold px-2 py-1 rounded transition border border-white/10 active:scale-95";
+            btn.innerText = `${q.name} (${qPct}%)`;
+            quartersList.appendChild(btn);
+          }
+        });
+
+        document.getElementById('met-pct-trimestre').innerText = firstActiveQuarterPct + '%';
+      }
+
+      // Render Charts
+      renderCharts(records);
+    }
+
+    /**
+     * SELECT QUARTER EVENT
+     */
+    function selectQuarter(name, label, records) {
+      document.getElementById('selectedQuarterLabel').innerText = label;
+
+      const tbody = document.getElementById('quarterDetailsTableBody');
+      tbody.innerHTML = '';
+
+      records.forEach(r => {
+        const tr = document.createElement('tr');
+        tr.className = "border-b border-slate-100 hover:bg-slate-50 transition";
+
+        const estClass = (r["ESTADO"] || "").toString().toLowerCase() === "cerrado" ?
+                         "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800";
+
+        tr.innerHTML = `
+          <td class="p-3 font-mono font-bold text-slate-700">${r["CODIGO"] || '-'}</td>
+          <td class="p-3 font-semibold text-slate-800">${r["ACCION FORMATIVA"] || '-'}</td>
+          <td class="p-3">${r["FECHA INICIO"] || '-'}</td>
+          <td class="p-3">${r["FECHA TERMINO"] || '-'}</td>
+          <td class="p-3 font-bold">${r["TOTAL EGRESADOS"] || '0'}</td>
+          <td class="p-3 font-bold">${r["HORAS EJECUTADAS"] || '0'} / ${r["DURACION"] || '0'}</td>
+          <td class="p-3"><span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${estClass}">${r["ESTADO"] || '-'}</span></td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      // Unhide drawer container
+      document.getElementById('quarterDetailBox').classList.remove('hidden');
+      document.getElementById('quarterDetailBox').scrollIntoView({ behavior: 'smooth' });
+    }
+
+    function closeQuarterDetails() {
+      document.getElementById('quarterDetailBox').classList.add('hidden');
+    }
+
+    /**
+     * CHART JS RENDERING COMPONENT
+     */
+    function renderCharts(records) {
+      // 1. PIE CHART: ESTADO
+      const estadoCounts = {};
+      records.forEach(r => {
+        const est = (r["ESTADO"] || "Desconocido").toString().trim();
+        estadoCounts[est] = (estadoCounts[est] || 0) + 1;
+      });
+
+      if (state.charts.pie) state.charts.pie.destroy();
+      const ctxPie = document.getElementById('chartPie').getContext('2d');
+      state.charts.pie = new Chart(ctxPie, {
+        type: 'doughnut',
+        data: {
+          labels: Object.keys(estadoCounts),
+          datasets: [{
+            data: Object.values(estadoCounts),
+            backgroundColor: ['#10B981', '#F59E0B', '#3B82F6', '#EF4444', '#8B5CF6'],
+            borderWidth: 2,
+            borderColor: '#ffffff'
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: {
+              position: 'bottom',
+              labels: { font: { size: 10, weight: '600' }, boxWidth: 12 }
+            }
+          },
+          cutout: '70%'
+        }
+      });
+
+      // 2. BAR CHART: ACCIONES VS HORAS POR MES
+      // Gather monthly buckets
+      const monthlyData = {};
+      records.forEach(r => {
+        if (!r["FECHA INICIO"]) return;
+        const monthKey = r["FECHA INICIO"].substring(0, 7); // "YYYY-MM"
+        if (!monthlyData[monthKey]) {
+          monthlyData[monthKey] = { count: 0, hours: 0 };
+        }
+        monthlyData[monthKey].count += 1;
+        const h = parseFloat(r["HORAS EJECUTADAS"]);
+        if (!isNaN(h)) monthlyData[monthKey].hours += h;
+      });
+
+      const sortedMonths = Object.keys(monthlyData).sort();
+      const actionCounts = sortedMonths.map(m => monthlyData[m].count);
+      const hoursCounts = sortedMonths.map(m => monthlyData[m].hours);
+
+      if (state.charts.bar) state.charts.bar.destroy();
+      const ctxBar = document.getElementById('chartBar').getContext('2d');
+      state.charts.bar = new Chart(ctxBar, {
+        type: 'bar',
+        data: {
+          labels: sortedMonths,
+          datasets: [
+            {
+              label: 'Acciones Formativas',
+              data: actionCounts,
+              backgroundColor: '#002F6C',
+              yAxisID: 'y'
+            },
+            {
+              label: 'Horas Ejecutadas',
+              data: hoursCounts,
+              backgroundColor: '#FFCC00',
+              yAxisID: 'y1'
+            }
+          ]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          scales: {
+            y: {
+              type: 'linear',
+              display: true,
+              position: 'left',
+              title: { display: true, text: 'Acciones', font: { size: 10, weight: 'bold' } }
+            },
+            y1: {
+              type: 'linear',
+              display: true,
+              position: 'right',
+              grid: { drawOnChartArea: false },
+              title: { display: true, text: 'Horas', font: { size: 10, weight: 'bold' } }
+            }
+          },
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 10, weight: '600' } } }
+          }
+        }
+      });
+
+      // 3. TREND CHART: LINEA DE TENDENCIA DE HORAS EJECUTADAS
+      if (state.charts.trend) state.charts.trend.destroy();
+      const ctxTrend = document.getElementById('chartTrend').getContext('2d');
+      state.charts.trend = new Chart(ctxTrend, {
+        type: 'line',
+        data: {
+          labels: sortedMonths,
+          datasets: [{
+            label: 'Tendencia Mensual Horas',
+            data: hoursCounts,
+            borderColor: '#F43F5E',
+            backgroundColor: 'rgba(244, 63, 94, 0.1)',
+            fill: true,
+            tension: 0.3,
+            borderWidth: 3,
+            pointBackgroundColor: '#F43F5E',
+            pointRadius: 4
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 10, weight: '600' } } }
+          },
+          scales: {
+            y: {
+              title: { display: true, text: 'Horas', font: { size: 10, weight: 'bold' } }
+            }
+          }
+        }
+      });
+    }
+
+
+    /**
+     * VIEW SUB-CONTROLLER: 2. PLANIFICACIÓN GENERAL
+     */
+    function applyPlanFilters() {
+      const fromVal = document.getElementById('plan-filter-from').value; // "YYYY-MM"
+      const toVal = document.getElementById('plan-filter-to').value;
+
+      let filtered = state.rawRecords;
+
+      if (fromVal) {
+        filtered = filtered.filter(r => r["FECHA INICIO"] && r["FECHA INICIO"].substring(0, 7) >= fromVal);
+      }
+      if (toVal) {
+        filtered = filtered.filter(r => r["FECHA INICIO"] && r["FECHA INICIO"].substring(0, 7) <= toVal);
+      }
+
+      // Calculate Period KPIs
+      const cerradas = filtered.filter(r => (r["ESTADO"] || "").toString().toLowerCase().trim() === "cerrado").length;
+
+      let egresados = 0;
+      let horas = 0;
+      filtered.forEach(r => {
+        const eVal = parseInt(r["TOTAL EGRESADOS"]);
+        if (!isNaN(eVal)) egresados += eVal;
+        const hVal = parseFloat(r["HORAS EJECUTADAS"]);
+        if (!isNaN(hVal)) horas += hVal;
+      });
+
+      // Write values to view
+      document.getElementById('plan-kpi-cerradas').innerText = cerradas;
+      document.getElementById('plan-kpi-egresados').innerText = egresados;
+      document.getElementById('plan-kpi-horas').innerText = horas;
+
+      // Populate table
+      const tbody = document.getElementById('planTableBody');
+      tbody.innerHTML = '';
+
+      filtered.forEach(r => {
+        const tr = document.createElement('tr');
+        tr.className = "border-b border-slate-100 hover:bg-slate-50 transition";
+
+        const estClass = (r["ESTADO"] || "").toString().toLowerCase() === "cerrado" ?
+                         "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800";
+
+        tr.innerHTML = `
+          <td class="p-4 font-mono font-bold text-slate-700">${r["CODIGO"] || '-'}</td>
+          <td class="p-4">${r["ID_PLANIFICACION"] || '-'}</td>
+          <td class="p-4 font-semibold text-slate-800 max-w-xs truncate">${r["ACCION FORMATIVA"] || '-'}</td>
+          <td class="p-4">${r["FECHA INICIO"] || '-'}</td>
+          <td class="p-4">${r["FECHA TERMINO"] || '-'}</td>
+          <td class="p-4 font-bold">${r["TOTAL EGRESADOS"] || '0'}</td>
+          <td class="p-4 font-bold text-slate-800">${r["HORAS EJECUTADAS"] || '0'} / ${r["DURACION"] || '0'}</td>
+          <td class="p-4 text-slate-500">${r["ASESOR"] || '-'}</td>
+          <td class="p-4"><span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${estClass}">${r["ESTADO"] || '-'}</span></td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      document.getElementById('planTableCount').innerText = `${filtered.length} acciones`;
+    }
+
+    function resetPlanFilters() {
+      document.getElementById('plan-filter-from').value = '';
+      document.getElementById('plan-filter-to').value = '';
+      applyPlanFilters();
+    }
+
+
+    /**
+     * VIEW SUB-CONTROLLER: 3. ESTADÍSTICAS GENERALES
+     */
+    function applyEstFilters() {
+      const searchVal = document.getElementById('est-filter-search').value.trim().toLowerCase();
+      const statusVal = document.getElementById('est-filter-estado').value; // "ALL", "CERRADO", "INICIADO"
+      const fromVal = document.getElementById('est-filter-from').value; // "YYYY-MM"
+      const toVal = document.getElementById('est-filter-to').value;
+
+      let filtered = state.rawRecords;
+
+      // Filter by Code
+      if (searchVal) {
+        filtered = filtered.filter(r => (r["CODIGO"] || "").toString().toLowerCase().includes(searchVal));
+      }
+
+      // Filter by Status
+      if (statusVal !== "ALL") {
+        filtered = filtered.filter(r => (r["ESTADO"] || "").toString().toUpperCase().trim() === statusVal);
+      }
+
+      // Filter by Dates range
+      if (fromVal) {
+        filtered = filtered.filter(r => r["FECHA INICIO"] && r["FECHA INICIO"].substring(0, 7) >= fromVal);
+      }
+      if (toVal) {
+        filtered = filtered.filter(r => r["FECHA INICIO"] && r["FECHA INICIO"].substring(0, 7) <= toVal);
+      }
+
+      // Render interactive Table rows
+      const tbody = document.getElementById('estTableBody');
+      tbody.innerHTML = '';
+
+      filtered.forEach(r => {
+        const tr = document.createElement('tr');
+        tr.className = "border-b border-slate-100 hover:bg-slate-50 cursor-pointer transition";
+        tr.onclick = () => openDetailModal(r);
+
+        const estClass = (r["ESTADO"] || "").toString().toLowerCase() === "cerrado" ?
+                         "bg-emerald-100 text-emerald-800" : "bg-amber-100 text-amber-800";
+
+        tr.innerHTML = `
+          <td class="p-4 font-mono font-bold text-slate-700">${r["CODIGO"] || '-'}</td>
+          <td class="p-4 font-semibold text-slate-800 max-w-sm truncate">${r["ACCION FORMATIVA"] || '-'}</td>
+          <td class="p-4">${r["FECHA INICIO"] || '-'}</td>
+          <td class="p-4">${r["FECHA TERMINO"] || '-'}</td>
+          <td class="p-4 font-bold text-slate-900">${r["TOTAL EGRESADOS"] || '0'}</td>
+          <td class="p-4 font-bold text-slate-800">${r["HORAS EJECUTADAS"] || '0'}</td>
+          <td class="p-4"><span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold ${estClass}">${r["ESTADO"] || '-'}</span></td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      document.getElementById('estTableCount').innerText = `${filtered.length} registros`;
+    }
+
+    function resetEstFilters() {
+      document.getElementById('est-filter-search').value = '';
+      document.getElementById('est-filter-estado').value = 'ALL';
+      document.getElementById('est-filter-from').value = '';
+      document.getElementById('est-filter-to').value = '';
+      applyEstFilters();
+    }
+
+    /**
+     * MODAL DETAIL DRAWER
+     */
+    function openDetailModal(record) {
+      const modal = document.getElementById('detailModal');
+      const body = document.getElementById('modalBody');
+
+      // Construct beautiful cards or grids listing all available attributes
+      let html = `<div class="grid grid-cols-1 md:grid-cols-2 gap-4">`;
+
+      for (let key in record) {
+        if (record.hasOwnProperty(key)) {
+          const val = record[key];
+          html += `
+            <div class="bg-slate-50 p-3 rounded-lg border border-slate-100">
+              <span class="text-[10px] font-bold text-slate-400 block uppercase tracking-wider">${key}</span>
+              <span class="text-sm font-semibold text-slate-800 mt-0.5 block">${val !== "" ? val : '-'}</span>
+            </div>
+          `;
+        }
+      }
+
+      html += `</div>`;
+      body.innerHTML = html;
+      modal.classList.remove('hidden');
+    }
+
+    function closeDetailModal() {
+      document.getElementById('detailModal').classList.add('hidden');
+    }
+
+
+    /**
+     * VIEW SUB-CONTROLLER: 4. EGRESADOS SEARCH
+     */
+    function performEgresadoSearch() {
+      const q = document.getElementById('egresadoSearchQuery').value.trim();
+      const loader = document.getElementById('egresadosLoader');
+      const container = document.getElementById('egresadosResultsContainer');
+      const emptyState = document.getElementById('egresadosEmptyState');
+      const tbody = document.getElementById('egresadosResultsTableBody');
+
+      if (!q) {
+        alert("Por favor introduzca el código de la acción formativa a consultar.");
+        return;
+      }
+
+      // Hide results & empty state, show spinner
+      container.classList.add('hidden');
+      emptyState.classList.add('hidden');
+      loader.classList.remove('hidden');
+
+      if (typeof google !== 'undefined' && google.script && google.script.run) {
+        google.script.run
+          .withSuccessHandler(function(results) {
+            loader.classList.add('hidden');
+            renderEgresadoResults(results);
+          })
+          .withFailureHandler(function(err) {
+            loader.classList.add('hidden');
+            emptyState.classList.remove('hidden');
+            alert("Error consultando egresados: " + err.toString());
+          })
+          .getEgresadosByCodigo(q);
+      } else {
+        // Fallback testing mock delay
+        setTimeout(() => {
+          loader.classList.add('hidden');
+          // Dummy response
+          const mockResults = [
+            { ID_Egresado: "EGR-5001", NombreCompleto: "CARLOS MANUEL DE LA CRUZ", Calificacion: "95" },
+            { ID_Egresado: "EGR-5002", NombreCompleto: "ROSA MARIA SANTANA DOMINGUEZ", Calificacion: "88" },
+            { ID_Egresado: "EGR-5003", NombreCompleto: "JUAN IGNACIO PEREZ MEJIA", Calificacion: "91" }
+          ];
+          renderEgresadoResults(mockResults);
+        }, 1000);
+      }
+    }
+
+    function renderEgresadoResults(results) {
+      const container = document.getElementById('egresadosResultsContainer');
+      const emptyState = document.getElementById('egresadosEmptyState');
+      const tbody = document.getElementById('egresadosResultsTableBody');
+      const countBadge = document.getElementById('egresadosResultCount');
+
+      tbody.innerHTML = '';
+      if (!results || results.length === 0) {
+        countBadge.innerText = '0 egresados';
+        emptyState.classList.remove('hidden');
+        container.classList.add('hidden');
+        return;
+      }
+
+      results.forEach(res => {
+        const tr = document.createElement('tr');
+        tr.className = "border-b border-slate-100 hover:bg-slate-50 transition";
+
+        let gradeClass = "bg-slate-100 text-slate-800";
+        const grade = parseInt(res.Calificacion);
+        if (!isNaN(grade)) {
+          if (grade >= 90) gradeClass = "bg-emerald-100 text-emerald-800 font-bold";
+          else if (grade >= 80) gradeClass = "bg-blue-100 text-blue-800 font-bold";
+          else if (grade >= 70) gradeClass = "bg-amber-100 text-amber-800 font-bold";
+          else gradeClass = "bg-red-100 text-red-800 font-bold";
+        }
+
+        tr.innerHTML = `
+          <td class="p-3 font-mono font-bold text-slate-500">${res.ID_Egresado || '-'}</td>
+          <td class="p-3 font-bold text-slate-800">${res.NombreCompleto || '-'}</td>
+          <td class="p-3"><span class="px-2.5 py-0.5 rounded text-xs ${gradeClass}">${res.Calificacion || '-'}</span></td>
+        `;
+        tbody.appendChild(tr);
+      });
+
+      countBadge.innerText = `${results.length} egresados`;
+      container.classList.remove('hidden');
+      emptyState.classList.add('hidden');
+    }
+
+
+    /**
+     * VIEW SUB-CONTROLLER: 5. EXCEL EXPORTER
+     */
+    function downloadAsExcel() {
+      const records = state.rawRecords;
+      if (!records || records.length === 0) {
+        alert("No hay registros para descargar.");
+        return;
+      }
+
+      // Fields requested: CODIGO, ACCION FORMATIVA, FECHA INICIO, FECHA TERMINO, TOTAL PARTICIPANTES, TOTAL EGRESADOS, DURACION, HORAS EJECUTADAS, ESTADO.
+      const headers = [
+        "CODIGO",
+        "ACCION FORMATIVA",
+        "FECHA INICIO",
+        "FECHA TERMINO",
+        "TOTAL PARTICIPANTES",
+        "TOTAL EGRESADOS",
+        "DURACION",
+        "HORAS EJECUTADAS",
+        "ESTADO"
+      ];
+
+      // Build excel/XML compatible layout string
+      let excelTemplate = `
+        <html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:x="urn:schemas-microsoft-com:office:excel" xmlns="http://www.w3.org/TR/REC-html40">
+        <head>
+          <meta charset="UTF-8">
+          <!--[if gte mso 9]>
+          <xml>
+            <x:ExcelWorkbook>
+              <x:ExcelWorksheets>
+                <x:ExcelWorksheet>
+                  <x:Name>Datos Ejecución</x:Name>
+                  <x:WorksheetOptions>
+                    <x:DisplayGridlines/>
+                  </x:WorksheetOptions>
+                </x:ExcelWorksheet>
+              </x:ExcelWorksheets>
+            </x:ExcelWorkbook>
+          </xml>
+          <![endif]-->
+          <style>
+            th { background-color: #002F6C; color: #ffffff; font-family: sans-serif; font-size: 11pt; font-weight: bold; padding: 6px; }
+            td { font-family: sans-serif; font-size: 10pt; padding: 4px; }
+          </style>
+        </head>
+        <body>
+          <table border="1">
+            <thead>
+              <tr>
+                ${headers.map(h => `<th>${h}</th>`).join('')}
+              </tr>
+            </thead>
+            <tbody>
+      `;
+
+      records.forEach(row => {
+        excelTemplate += `<tr>`;
+        headers.forEach(h => {
+          let cellVal = row[h] !== undefined ? row[h] : '';
+          excelTemplate += `<td>${cellVal}</td>`;
+        });
+        excelTemplate += `</tr>`;
+      });
+
+      excelTemplate += `
+            </tbody>
+          </table>
+        </body>
+        </html>
+      `;
+
+      // Trigger standard browser download pipeline
+      const blob = new Blob([excelTemplate], { type: 'application/vnd.ms-excel' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `Ejecucion_Zona_Franca_${state.userRnc || 'Export'}.xls`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+
+    /**
+     * GLOBAL SYSTEM LOADER CONTROL
+     */
+    function showLoader(visible) {
+      const loader = document.getElementById('globalLoader');
+      if (visible) {
+        loader.classList.remove('hidden');
+      } else {
+        loader.classList.add('hidden');
+      }
+    }
+  </script>
+</body>
+</html>
